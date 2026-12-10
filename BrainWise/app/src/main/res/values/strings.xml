@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">BrainWise</string>
+    <string name="a11y_description">BrainWise counts how many short videos (Reels, Shorts, Spotlight) you swipe through so it can show your daily total and enforce your limit. It only looks at screen element names inside Instagram, YouTube, Facebook and Snapchat. Nothing is stored except the counts, and nothing ever leaves your phone.</string>
+</resources>
