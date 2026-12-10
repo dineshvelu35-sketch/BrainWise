@@ -37,9 +37,9 @@ jobs:
           BW_KEY_PASS: brainwise-ci
         run: gradle assembleDebug assembleRelease --no-daemon --stacktrace
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
         with:
           name: BrainWise-apk
-          path: |
-            BrainWise/app/build/outputs/apk/release/*.apk
-            BrainWise/app/build/outputs/apk/debug/*.apk
+          path: "**/build/outputs/apk/**/*.apk"
+          if-no-files-found: error
