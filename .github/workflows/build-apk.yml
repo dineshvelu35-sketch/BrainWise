@@ -41,5 +41,5 @@ jobs:
         with:
           name: BrainWise-apk
           path: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/apk/debug/*.apk
+            BrainWise/app/build/outputs/apk/release/*.apk
+            BrainWise/app/build/outputs/apk/debug/*.apk
