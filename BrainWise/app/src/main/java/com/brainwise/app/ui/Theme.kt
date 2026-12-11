@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalView
 import com.brainwise.app.R
 import com.brainwise.app.data.Palette
 import com.brainwise.app.data.Palettes
+import com.brainwise.app.data.keepThemeColours
 
 val Red = Color(0xFFEF4444)
 
@@ -28,6 +29,7 @@ data class Extras(
     val success: Color, val warning: Color, val info: Color, val danger: Color,
     val successText: Color, val warningText: Color, val infoText: Color, val dangerText: Color,
     val heroA: Color, val heroB: Color, val onHero: Color,
+    val ring: Color, val over: Color,
 )
 
 val LocalPalette = staticCompositionLocalOf { Palettes.all[0] }
@@ -42,13 +44,14 @@ private fun extrasFor(p: Palette): Extras {
         infoText = if (dark) Color(p.secondary) else Color(Palettes.mix(p.secondary, android.graphics.Color.BLACK, 0.35f)),
         dangerText = if (dark) Color(0xFFFF8A8A) else Color(0xFFB91C1C),
         heroA = Color(p.heroA), heroB = Color(p.heroB), onHero = Color(p.onHero),
+        ring = Color(p.ring), over = Color(p.alert),
     )
 }
 
 /** Splash style for each theme id (Android 13+ remembers it for the next cold start). */
 fun splashStyleFor(themeId: Int): Int = when (themeId) {
     1 -> R.style.Theme_BrainWise_Starting_Pink
-    2 -> R.style.Theme_BrainWise_Starting_Forest
+    2 -> R.style.Theme_BrainWise_Starting_Red
     3 -> R.style.Theme_BrainWise_Starting_Beige
     else -> R.style.Theme_BrainWise_Starting
 }
@@ -96,6 +99,7 @@ fun BrainWiseTheme(themeId: Int, content: @Composable () -> Unit) {
         else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
         act.enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         act.window.setBackgroundDrawable(ColorDrawable(p.bg))
+        act.window.decorView.keepThemeColours()
         if (Build.VERSION.SDK_INT >= 33) {
             try { act.splashScreen.setSplashScreenTheme(splashStyleFor(p.id)) } catch (_: Exception) { }
         }

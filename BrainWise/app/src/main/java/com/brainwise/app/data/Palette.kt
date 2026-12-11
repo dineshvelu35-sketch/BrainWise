@@ -21,6 +21,7 @@ import androidx.core.graphics.ColorUtils
  * secondary           = secondary accent (charts, progress bars, info text on dark themes).
  * highlight           = soft highlight colour (selection tints, chips).
  * brain*              = mascot colours, so the lazy brain keeps one identity in every theme.
+ * ring / alert        = Home progress ring and over-limit colours.
  */
 class Palette(
     val id: Int,
@@ -42,6 +43,10 @@ class Palette(
     val brain: Int,
     val brainDetail: Int,
     val brainGlow: Int,
+    /** Progress-ring colour on the Home hero card. */
+    val ring: Int,
+    /** "Over the limit" colour (must stand out from this theme's accent). */
+    val alert: Int = 0xFFEF4444.toInt(),
 ) {
     val label: String get() = "$name – ${if (dark) "Dark" else "Bright"}"
 }
@@ -58,6 +63,7 @@ object Palettes {
             accent = c(0xFF222222), secondary = c(0xFF9C7F52), highlight = c(0xFFE3D2AE),
             heroA = c(0xFF2A2724), heroB = c(0xFF151413), onHero = c(0xFFF5EEDC),
             brain = c(0xFFF5EEDC), brainDetail = c(0xFF222222), brainGlow = c(0xFFE3D2AE),
+            ring = c(0xFFE3D2AE),
         ),
         Palette(
             id = 1, name = "White & Dark Pink", dark = false,
@@ -67,15 +73,17 @@ object Palettes {
             accent = c(0xFFC2185B), secondary = c(0xFFD9779A), highlight = c(0xFFF8BBD0),
             heroA = c(0xFFC2185B), heroB = c(0xFF7E0F3E), onHero = c(0xFFFFFFFF),
             brain = c(0xFFFDE4EE), brainDetail = c(0xFFC2185B), brainGlow = c(0xFFF8BBD0),
+            ring = c(0xFFF8BBD0),
         ),
         Palette(
-            id = 2, name = "Forest Green", dark = true,
-            mood = "Calm, focused, natural and sophisticated",
-            bg = c(0xFF102D24), bg2 = c(0xFF0B231C), card = c(0xFF1A4033), text = c(0xFFFFF8E7),
-            primary = c(0xFFF4D35E), onPrimary = c(0xFF102D24),
-            accent = c(0xFFFFF8E7), secondary = c(0xFFF4D35E), highlight = c(0xFF8A9A5B),
-            heroA = c(0xFF1F4A3B), heroB = c(0xFF0B231C), onHero = c(0xFFFFF8E7),
-            brain = c(0xFFFFF8E7), brainDetail = c(0xFF102D24), brainGlow = c(0xFFF4D35E),
+            id = 2, name = "Black & Red", dark = true,
+            mood = "Bold, intense, powerful and focused",
+            bg = c(0xFF0D0D0D), bg2 = c(0xFF070707), card = c(0xFF1C1C1C), text = c(0xFFF5F5F5),
+            primary = c(0xFFD32F2F), onPrimary = c(0xFFFFFFFF),
+            accent = c(0xFFD32F2F), secondary = c(0xFFFF6B6B), highlight = c(0xFF7F1D1D),
+            heroA = c(0xFF5C0F0F), heroB = c(0xFF1A0505), onHero = c(0xFFFFFFFF),
+            brain = c(0xFFE53935), brainDetail = c(0xFF1A0A0A), brainGlow = c(0xFFFF8A80),
+            ring = c(0xFFFF6B6B), alert = c(0xFFFFB300),
         ),
         Palette(
             id = 3, name = "Black & Beige", dark = true,
@@ -85,6 +93,7 @@ object Palettes {
             accent = c(0xFFD8C3A5), secondary = c(0xFFBFA98A), highlight = c(0xFF8B7355),
             heroA = c(0xFF2E2A25), heroB = c(0xFF151413), onHero = c(0xFFF3EADF),
             brain = c(0xFFD8C3A5), brainDetail = c(0xFF2A2118), brainGlow = c(0xFFF0E4D2),
+            ring = c(0xFFD8C3A5),
         ),
     )
 

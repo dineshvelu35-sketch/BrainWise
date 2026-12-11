@@ -39,6 +39,7 @@ import com.brainwise.app.data.Launchers
 import com.brainwise.app.data.Palette
 import com.brainwise.app.data.Palettes
 import com.brainwise.app.data.UsageCalc
+import com.brainwise.app.data.keepThemeColours
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -200,7 +201,7 @@ class BubbleService : Service() {
     private fun style(p: Palette) {
         root?.background = GradientDrawable().apply { cornerRadius = 200f; setColor(p.card); setStroke(4, p.primary) }
         logo?.setImageDrawable(BrainLogoDrawable(p))
-        val time = if (p.dark) p.primary else Palettes.mix(p.primary, p.text, 0.1f)
+        val time = if (p.dark) p.secondary else p.primary
         t1?.setTextColor(p.text); t2?.setTextColor(time); t3?.setTextColor(Palettes.mix(p.text, p.card, 0.35f))
     }
 
@@ -246,6 +247,7 @@ class BubbleService : Service() {
             contentDescription = "BrainWise usage bubble. Tap to open BrainWise, double-tap to hide."
         }
         root = r
+        r.keepThemeColours()
         style(p)
         val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE

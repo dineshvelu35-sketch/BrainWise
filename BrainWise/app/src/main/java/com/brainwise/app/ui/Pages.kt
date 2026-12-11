@@ -166,7 +166,7 @@ fun ThemePage(s: AppSettings, onPick: (Int) -> Unit, onBack: () -> Unit, pad: Pa
         }
         item {
             Text(
-                "Bright themes stay bright and dark themes stay dark, whatever your phone's dark mode is set to. Your choice is saved and used on every screen.",
+                "Bright themes stay bright and dark themes stay dark, whatever your phone's dark mode is set to. Your choice is saved and used on every screen, the floating bubble, the counter and the Focus screen. Your home-screen icon switches to match when you leave BrainWise.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

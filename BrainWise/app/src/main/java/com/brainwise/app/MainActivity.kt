@@ -6,6 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.brainwise.app.data.LauncherIcon
+import com.brainwise.app.data.keepThemeColours
 import com.brainwise.app.ui.BrainWiseRoot
 import com.brainwise.app.ui.MainViewModel
 
@@ -24,6 +26,14 @@ class MainActivity : ComponentActivity() {
                 .start()
         }
         enableEdgeToEdge()
+        // The phone's dark mode / "force dark" must never re-colour BrainWise.
+        window.decorView.keepThemeColours()
         setContent { BrainWiseRoot(vm) }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Swap the home-screen icon to the chosen theme once BrainWise is no longer in front.
+        if (vm.ready.value) LauncherIcon.apply(applicationContext, vm.settings.value.theme)
     }
 }

@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.map
 private val Context.ds by preferencesDataStore("brainwise_settings")
 
 /**
- * theme = palette id: 0 Cream & Black (bright), 1 White & Dark Pink (bright), 2 Forest Green (dark), 3 Black & Beige (dark).
+ * theme = palette id: 0 Cream & Black (bright), 1 White & Dark Pink (bright), 2 Black & Red (dark), 3 Black & Beige (dark).
  * bubbleHidden = the user double-tapped the bubble away; it stays hidden until restored from the notification or Settings.
  */
 data class AppSettings(

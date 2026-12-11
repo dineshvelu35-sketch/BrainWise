@@ -103,6 +103,7 @@ private fun AppScaffold(vm: MainViewModel, s: AppSettings, rows: List<DailyCount
                         selected = tab == i,
                         onClick = {
                             if (s.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            sub = null // leave Choose theme / Blocked apps, so every tab works from anywhere
                             tab = i
                         },
                         icon = { Icon(icon, contentDescription = label) },
@@ -113,6 +114,7 @@ private fun AppScaffold(vm: MainViewModel, s: AppSettings, rows: List<DailyCount
         },
     ) { pad ->
         BackHandler(enabled = sub != null) { sub = null }
+        BackHandler(enabled = sub == null && tab != 0) { tab = 0 } // Back from any tab goes Home first
         Crossfade(targetState = sub ?: "tab$tab", animationSpec = tween(250), label = "tab") { key ->
             when (key) {
                 "themes" -> ThemePage(s, { vm.setTheme(it) }, { sub = null }, pad)

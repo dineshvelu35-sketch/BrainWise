@@ -59,3 +59,13 @@ platform stops counting, adjust its `keys` list there.
 - **Themed mascot:** the lazy-brain logo is recoloured for each theme. On Android 13+ the splash screen also matches the chosen theme from the next launch on. The launcher icon is fixed: a cream brain on black.
 - **Bubble hidden on the home screen:** detected instantly through the accessibility service, or within about 1 s through usage access when that service is off. Time on the home screen is not counted as app usage.
 - **Double-tap to hide:** the second tap must start within 300 ms of the first tap ending. A single tap opens BrainWise only after that window has passed. Hiding never stops tracking or Focus Mode. Bring the bubble back with "Show bubble" in the notification or "Show bubble again" in Settings.
+
+## v1.3.0
+
+- **Navigation fixed:** the bottom bar now works from the Choose theme and Blocked apps pages. Back from any tab goes to Home first.
+- **Never follows phone dark mode:** BrainWise blocks Android's "force dark" (and OEM "dark mode for all apps"), so all four themes stay exactly as chosen in both phone modes.
+- **Forest Green replaced by Black & Red (dark).**
+- **Home-screen icon matches the theme:** it switches when you leave the app. Some launchers take a few seconds, and on a few the icon may need re-adding from the app drawer.
+- **Themed everywhere:** the Home progress ring, streak chip, chart, reel counter (⚠️ near the limit, ⛔ over it), bubble, block screen, splash and logo all use the chosen theme's colours.
+- **Usage bubble switch:** turns on by itself after you allow "Display over other apps".
+- **Focus durations** scroll sideways on narrow phones, so every option can be tapped.

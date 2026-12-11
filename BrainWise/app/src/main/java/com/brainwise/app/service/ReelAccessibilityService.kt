@@ -26,6 +26,7 @@ import com.brainwise.app.MainActivity
 import com.brainwise.app.data.BrainLogoDrawable
 import com.brainwise.app.data.Distractions
 import com.brainwise.app.data.Foreground
+import com.brainwise.app.data.keepThemeColours
 import com.brainwise.app.data.Palettes
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -176,7 +177,7 @@ class ReelAccessibilityService : AccessibilityService() {
             if (bold) typeface = Typeface.DEFAULT_BOLD
             setPadding(0, (8 * d).toInt(), 0, (8 * d).toInt())
         }
-        val timer = tv(remainingText(), 44f, p.primary, true)
+        val timer = tv(remainingText(), 44f, if (p.dark) p.secondary else p.primary, true)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -209,6 +210,7 @@ class ReelAccessibilityService : AccessibilityService() {
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.OPAQUE,
         )
+        root.keepThemeColours()
         try { wm.addView(root, lp) } catch (_: Exception) { return }
         blockView = root
         blockTimer = timer
@@ -273,6 +275,7 @@ class ReelAccessibilityService : AccessibilityService() {
                 textSize = 14f
                 typeface = Typeface.DEFAULT_BOLD
                 setPadding(36, 18, 36, 18)
+                keepThemeColours()
             }
         }
         updateOverlay()
@@ -291,15 +294,20 @@ class ReelAccessibilityService : AccessibilityService() {
     private fun updateOverlay() {
         val tv = overlay ?: return
         val limit = settings.dailyLimit
-        tv.text = "\uD83E\uDDE0 $todayTotal / $limit"
+        // Counter always uses the chosen theme; the symbol shows how close you are to the limit.
         val p = Palettes.get(settings.theme)
-        val (bg, fg) = when {
-            todayTotal >= limit -> 0xFFDC2626.toInt() to Color.WHITE
-            todayTotal >= limit * 0.8 -> 0xFFC2410C.toInt() to Color.WHITE
-            else -> p.primary to p.onPrimary
+        val mark = when {
+            todayTotal >= limit -> "\u26D4 "          // no-entry sign
+            todayTotal >= limit * 0.8 -> "\u26A0\uFE0F " // warning sign
+            else -> "\uD83E\uDDE0 "                // brain
         }
-        tv.setTextColor(fg)
-        tv.background = GradientDrawable().apply { cornerRadius = 80f; setColor(bg) }
+        tv.text = "$mark$todayTotal / $limit"
+        tv.setTextColor(p.onPrimary)
+        tv.background = GradientDrawable().apply {
+            cornerRadius = 80f
+            setColor(p.primary)
+            setStroke(3, if (todayTotal >= limit) p.alert else p.onPrimary)
+        }
     }
 
     private fun hideOverlay() {

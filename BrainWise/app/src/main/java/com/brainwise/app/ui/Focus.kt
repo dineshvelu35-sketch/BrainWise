@@ -1,6 +1,8 @@
 package com.brainwise.app.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -82,7 +84,8 @@ fun FocusScreen(vm: MainViewModel, s: AppSettings, sum: Summary?, pad: PaddingVa
                     } else {
                         Text("How long do you want to focus?", fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Scrolls sideways on narrow phones so every duration stays tappable.
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(15, 25, 45, 60, 90).forEach { m ->
                                 FilterChip(selected = chosen == m, onClick = { chosen = m }, label = { Text("$m") })
                             }

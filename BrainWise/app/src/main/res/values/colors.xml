@@ -1,6 +1,10 @@
 <resources>
-    <!-- Launcher icon is fixed (Android loads it before the app runs): cream brain on black. -->
-    <color name="ic_launcher_background">#222222</color>
+    <!-- Launcher icon backgrounds, one per theme (the icon switches with the theme). -->
+    <color name="icon_bg_cream">#F5EEDC</color>
+    <color name="icon_bg_pink">#FFFFFF</color>
+    <color name="icon_bg_red">#0D0D0D</color>
+    <color name="icon_bg_beige">#121212</color>
+    <color name="ic_launcher_background">#F5EEDC</color>
     <!-- First-frame window colour. The real theme colour is applied as soon as the saved theme loads. -->
     <color name="window_bg">#F5EEDC</color>
 </resources>

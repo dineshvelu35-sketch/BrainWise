@@ -83,10 +83,10 @@ private fun listPad(pad: PaddingValues) = PaddingValues(
 private fun stateColor(st: BrainState): Color {
     val ex = LocalExtras.current
     return when (st) {
-        BrainState.FRESH -> ex.success
-        BrainState.WARM -> ex.info
+        BrainState.FRESH -> ex.ring
+        BrainState.WARM -> ex.ring
         BrainState.TIRED -> ex.warning
-        BrainState.OVERLOADED -> ex.danger
+        BrainState.OVERLOADED -> ex.over
     }
 }
 
@@ -111,11 +111,11 @@ fun HomeScreen(sum: Summary?, s: AppSettings, serviceOn: Boolean, onEnable: () -
                     Text("BrainWise", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     Muted("Reclaim your attention")
                 }
-                Surface(shape = RoundedCornerShape(50), color = ex.warning.copy(alpha = 0.2f)) {
+                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer) {
                     Text(
                         "\uD83D\uDD25 ${sum?.streak ?: 0} day streak",
                         Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        color = ex.warningText, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold,
                     )
                 }
             }
@@ -225,8 +225,8 @@ fun StatsScreen(sum: Summary?, s: AppSettings, pad: PaddingValues) {
             item {
                 BWCard {
                     Title("Last 7 days")
-                    BarChart(sum.last7, s.dailyLimit, MaterialTheme.colorScheme.primary, ex.danger, ex.warning)
-                    Muted("Dashed line = your limit (${s.dailyLimit}). Red bars went over.", Modifier.padding(top = 8.dp))
+                    BarChart(sum.last7, s.dailyLimit, MaterialTheme.colorScheme.primary, ex.over, MaterialTheme.colorScheme.onSurfaceVariant)
+                    Muted("Dashed line = your limit (${s.dailyLimit}). Highlighted bars went over.", Modifier.padding(top = 8.dp))
                 }
             }
             item {
@@ -274,7 +274,7 @@ fun AwardsScreen(sum: Summary?, pad: PaddingValues) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     BWCard(Modifier.weight(1f)) {
-                        Text("\uD83D\uDD25 ${sum.streak}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = ex.warningText)
+                        Text("\uD83D\uDD25 ${sum.streak}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = ex.infoText)
                         Muted("Current streak")
                     }
                     BWCard(Modifier.weight(1f)) {
@@ -323,6 +323,11 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings, serviceOn: Boolean, onOpen
     val notif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> vm.setReminders(ok) }
     val ctx = LocalContext.current
     val ex = LocalExtras.current
+    // If the bubble was switched on before "Display over other apps" was allowed,
+    // turn it on automatically when the user comes back with the permission granted.
+    var wantBubble by remember { mutableStateOf(false) }
+    val resumed by rememberResumeTick()
+    LaunchedEffect(resumed) { if (wantBubble && canOverlay(ctx)) { wantBubble = false; vm.setBubble(true) } }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = listPad(pad), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
@@ -338,7 +343,7 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings, serviceOn: Boolean, onOpen
             BWCard {
                 Title("Floating bubble")
                 SwitchRow("Usage bubble", "Live time for the app you're using and today's total, over other apps. Hidden on your home screen. Tap to open BrainWise, double-tap to hide, drag to move, long-press to hide for 10 minutes.", s.bubble) { on ->
-                    if (on && !canOverlay(ctx)) openOverlaySettings(ctx) else vm.setBubble(on)
+                    if (on && !canOverlay(ctx)) { wantBubble = true; openOverlaySettings(ctx) } else vm.setBubble(on)
                 }
                 if (s.bubble && s.bubbleHidden) {
                     Muted("The bubble is hidden. Screen-time tracking and Focus Mode keep running.", Modifier.padding(vertical = 8.dp))
