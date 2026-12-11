@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.brainwise.app.BrainWiseApp
 import com.brainwise.app.data.AppSettings
 import com.brainwise.app.data.DailyCount
+import com.brainwise.app.service.startBubble
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -36,6 +37,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setHaptics(v: Boolean) = viewModelScope.launch { a.store.setHaptics(v) }
     fun setReminders(v: Boolean) = viewModelScope.launch { a.store.setReminders(v) }
     fun clearData() = viewModelScope.launch { a.db.dao().clear() }
+    fun setBubble(on: Boolean) = viewModelScope.launch { a.store.setBubble(on); if (on) startBubble(a) }
+    fun setBlocked(v: Set<String>) = viewModelScope.launch { a.store.setBlocked(v) }
+    fun startFocus(min: Int) = viewModelScope.launch { a.store.startFocus(min) }
+    fun finishFocus() = viewModelScope.launch { a.store.endFocus(true) }
+    fun endFocusEarly() = viewModelScope.launch { a.store.endFocus(false) }
 
     // ---- Focus / Pomodoro ----
     val focusMinutes = MutableStateFlow(25)

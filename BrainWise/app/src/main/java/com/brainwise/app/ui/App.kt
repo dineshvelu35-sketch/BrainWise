@@ -1,6 +1,9 @@
 package com.brainwise.app.ui
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
+import com.brainwise.app.service.startBubble
+import androidx.compose.runtime.LaunchedEffect
 import android.content.Intent
 import android.provider.Settings as AndroidSettings
 import androidx.compose.animation.Crossfade
@@ -66,12 +69,15 @@ fun rememberServiceEnabled(): State<Boolean> {
 fun BrainWiseRoot(vm: MainViewModel = viewModel()) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val rows by vm.rows.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
+    LaunchedEffect(s.bubble) { if (s.bubble && AndroidSettings.canDrawOverlays(ctx)) startBubble(ctx) }
     BrainWiseTheme(s.theme) { AppScaffold(vm, s, rows) }
 }
 
 @Composable
 private fun AppScaffold(vm: MainViewModel, s: AppSettings, rows: List<DailyCount>?) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var sub by rememberSaveable { mutableStateOf<String?>(null) }
     val haptic = LocalHapticFeedback.current
     val ctx = LocalContext.current
     val serviceOn by rememberServiceEnabled()
@@ -103,13 +109,16 @@ private fun AppScaffold(vm: MainViewModel, s: AppSettings, rows: List<DailyCount
             }
         },
     ) { pad ->
-        Crossfade(targetState = tab, animationSpec = tween(250), label = "tab") { t ->
-            when (t) {
-                0 -> HomeScreen(sum, s, serviceOn, { openAccessibilitySettings(ctx) }, pad)
-                1 -> StatsScreen(sum, s, pad)
-                2 -> FocusScreen(vm, s, sum, pad)
-                3 -> AwardsScreen(sum, pad)
-                else -> SettingsScreen(vm, s, serviceOn, { openAccessibilitySettings(ctx) }, pad)
+        BackHandler(enabled = sub != null) { sub = null }
+        Crossfade(targetState = sub ?: "tab$tab", animationSpec = tween(250), label = "tab") { key ->
+            when (key) {
+                "themes" -> ThemePage(s, { vm.setTheme(it) }, { sub = null }, pad)
+                "apps" -> AppsPage(s, { vm.setBlocked(it) }, { sub = null }, pad)
+                "tab0" -> HomeScreen(sum, s, serviceOn, { openAccessibilitySettings(ctx) }, pad)
+                "tab1" -> StatsScreen(sum, s, pad)
+                "tab2" -> FocusScreen(vm, s, sum, pad) { sub = it }
+                "tab3" -> AwardsScreen(sum, pad)
+                else -> SettingsScreen(vm, s, serviceOn, { openAccessibilitySettings(ctx) }, pad) { sub = it }
             }
         }
     }

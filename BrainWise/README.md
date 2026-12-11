@@ -37,3 +37,18 @@ platform stops counting, adjust its `keys` list there.
 - `service/` accessibility service, overlay, blocking, haptics
 - `work/` daily summary notification
 - `ui/` Compose theme, screens, view model
+
+## v1.1 update: themes, mascot, usage bubble, Focus Mode
+- **Themes** (Settings > Choose theme): Ocean Blue and Focus Purple (bright), Midnight Navy and Forest Green (dark).
+  Saved in DataStore, independent of the phone's dark mode. The lazy-brain mascot is drawn from the palette
+  (`BrainLogoDrawable`) on Home, the theme page, the bubble and the block screen.
+  Limits: the launcher icon and the system splash are static (Android reads them before the app can load a theme).
+- **Usage bubble**: foreground service + overlay. Per-app and daily time come from `UsageStatsManager` events
+  (`UsageCalc`), so they are real, survive restarts, ignore screen-off time and never double count overlapping windows.
+  Tap = open BrainWise, drag = move, long-press = hide for 10 minutes.
+- **Focus Mode**: the session end time and blocked-app list live in DataStore. The accessibility service scans *all*
+  visible windows (floating/freeform, split-screen, PiP, recents) and covers blocked apps with a full-screen themed block screen.
+  The cover steps aside while BrainWise itself is in front so you can end the session.
+- **Not possible without Device Owner/Lock Task mode**: stopping a user from disabling the service, force-stopping or uninstalling
+  BrainWise. A Device Owner mode is not included.
+- Permissions: Accessibility, Usage access, Display over other apps, Notifications (Settings > Set up BrainWise).

@@ -1,6 +1,6 @@
 <resources>
     <style name="Theme.BrainWise.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#6255E7</item>
+        <item name="windowSplashScreenBackground">#1E6FF0</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="windowSplashScreenAnimationDuration">600</item>
         <item name="postSplashScreenTheme">@style/Theme.BrainWise</item>

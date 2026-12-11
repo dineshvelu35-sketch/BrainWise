@@ -2,6 +2,7 @@ package com.brainwise.app.service
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -11,12 +12,22 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.view.Gravity
+import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Button
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import com.brainwise.app.BrainWiseApp
+import com.brainwise.app.MainActivity
+import com.brainwise.app.data.BrainLogoDrawable
+import com.brainwise.app.data.Distractions
+import com.brainwise.app.data.Palettes
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import com.brainwise.app.data.AppSettings
 import com.brainwise.app.data.Dates
 import com.brainwise.app.data.Platform
@@ -62,6 +73,12 @@ class ReelAccessibilityService : AccessibilityService() {
     private var lastBlockAt = 0L
     private var overlay: TextView? = null
     private var overlayAdded = false
+    private var blockView: View? = null
+    private var blockTimer: TextView? = null
+    private var blockJob: Job? = null
+    private var lastScan = 0L
+    private var lastHome = 0L
+    private val essential by lazy { Distractions.essential(this) }
     private val wm by lazy { getSystemService(WINDOW_SERVICE) as WindowManager }
     private val app get() = application as BrainWiseApp
 
@@ -82,6 +99,7 @@ class ReelAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val e = event ?: return
+        if (handleFocus()) return
         val pkg = e.packageName?.toString()
         if (pkg == packageName) return
         val platform = Platform.fromPkg(pkg)
@@ -102,6 +120,109 @@ class ReelAccessibilityService : AccessibilityService() {
         } else if (e.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
             registerReel(platform)
         }
+    }
+
+
+    // ---------------- Focus Mode enforcement ----------------
+    /**
+     * Looks at EVERY visible window (not just the focused one), so floating/freeform windows,
+     * split-screen and picture-in-picture panes of a blocked app are caught too.
+     * Returns true while the block screen is showing.
+     */
+    private fun handleFocus(): Boolean {
+        val s = settings
+        if (s.focusEnd <= System.currentTimeMillis()) { hideBlock(); return false }
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastScan < 250) return blockView != null
+        lastScan = now
+
+        val blocked = s.blocked - essential
+        var found = false
+        try {
+            for (w in windows) {
+                val pkg = w.root?.packageName?.toString() ?: continue
+                if (pkg in blocked) { found = true; break }
+            }
+        } catch (_: Exception) { }
+        val active = try { rootInActiveWindow?.packageName?.toString() } catch (_: Exception) { null }
+        if (!found && active != null && active in blocked) found = true
+
+        // When the user is inside BrainWise itself (e.g. to end the session) the cover steps aside.
+        if (found && active != packageName) {
+            showBlock()
+            if (now - lastHome > 2000) { lastHome = now; performGlobalAction(GLOBAL_ACTION_HOME) }
+            return true
+        }
+        hideBlock()
+        return false
+    }
+
+    private fun remainingText(): String {
+        val sec = ((settings.focusEnd - System.currentTimeMillis()) / 1000).coerceAtLeast(0)
+        return "%02d:%02d:%02d".format(sec / 3600, (sec % 3600) / 60, sec % 60)
+    }
+
+    private fun showBlock() {
+        if (blockView != null) return
+        val p = Palettes.get(settings.theme)
+        val svc = this
+        val d = resources.displayMetrics.density
+        fun tv(text: String, size: Float, color: Int, bold: Boolean = false) = TextView(svc).apply {
+            this.text = text; textSize = size; setTextColor(color); gravity = Gravity.CENTER
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, (8 * d).toInt(), 0, (8 * d).toInt())
+        }
+        val timer = tv(remainingText(), 44f, p.primary, true)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(p.bg)
+            setPadding((32 * d).toInt(), (32 * d).toInt(), (32 * d).toInt(), (32 * d).toInt())
+            isClickable = true // swallow every touch so the blocked app underneath cannot be used
+            addView(ImageView(svc).apply {
+                setImageDrawable(BrainLogoDrawable(p))
+                layoutParams = LinearLayout.LayoutParams((150 * d).toInt(), (150 * d).toInt())
+            })
+            addView(tv("Your focus matters more than this scroll.", 22f, p.text, true))
+            addView(tv("Focus time left", 14f, Palettes.mix(p.text, p.bg, 0.4f)))
+            addView(timer)
+            addView(tv("Session: ${settings.focusMin} min", 14f, Palettes.mix(p.text, p.bg, 0.4f)))
+            addView(tv("Every minute you resist makes the next one easier.", 15f, p.text))
+            addView(Button(svc).apply {
+                text = "Back to BrainWise"
+                setTextColor(p.onPrimary)
+                background = GradientDrawable().apply { cornerRadius = 80f; setColor(p.primary) }
+                setPadding((28 * d).toInt(), (14 * d).toInt(), (28 * d).toInt(), (14 * d).toInt())
+                setOnClickListener {
+                    hideBlock()
+                    startActivity(Intent(svc, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            })
+        }
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.OPAQUE,
+        )
+        try { wm.addView(root, lp) } catch (_: Exception) { return }
+        blockView = root
+        blockTimer = timer
+        blockJob = scope.launch(Dispatchers.Main) {
+            while (blockView != null) {
+                blockTimer?.text = remainingText()
+                if (settings.focusEnd <= System.currentTimeMillis()) { hideBlock(); break }
+                delay(1000)
+            }
+        }
+    }
+
+    private fun hideBlock() {
+        blockJob?.cancel()
+        blockJob = null
+        blockView?.let { try { wm.removeView(it) } catch (_: Exception) { } }
+        blockView = null
+        blockTimer = null
     }
 
     private fun rollDay() {
@@ -186,6 +307,7 @@ class ReelAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         hideOverlay()
+        hideBlock()
         scope.cancel()
         super.onDestroy()
     }

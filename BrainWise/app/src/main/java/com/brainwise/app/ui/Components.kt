@@ -76,14 +76,5 @@ fun BrainView(progress: Float, color: Color, track: Color, size: Dp = 180.dp) {
         val arcSize = Size(w - stroke, h - stroke)
         drawArc(track, -90f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
         drawArc(color, -90f, 360f * p, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-        scale(pulse, Offset(w / 2, h / 2)) {
-            val bw = w * 0.27f
-            val bh = h * 0.36f
-            drawOval(color, Offset(w / 2 - bw, h / 2 - bh / 2), Size(bw, bh))
-            drawOval(color.copy(alpha = 0.7f), Offset(w / 2, h / 2 - bh / 2), Size(bw, bh))
-            drawLine(Color.White.copy(alpha = 0.7f), Offset(w / 2, h / 2 - bh / 2 + 8f), Offset(w / 2, h / 2 + bh / 2 - 8f), 3.dp.toPx(), StrokeCap.Round)
-            drawArc(Color.White.copy(alpha = 0.45f), 200f, 140f, false, Offset(w / 2 - bw * 0.8f, h / 2 - bh * 0.3f), Size(bw * 0.6f, bh * 0.5f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
-            drawArc(Color.White.copy(alpha = 0.45f), 200f, 140f, false, Offset(w / 2 + bw * 0.2f, h / 2 - bh * 0.3f), Size(bw * 0.6f, bh * 0.5f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
-        }
     }
 }

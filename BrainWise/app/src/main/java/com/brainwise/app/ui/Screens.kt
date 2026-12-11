@@ -105,6 +105,8 @@ fun HomeScreen(sum: Summary?, s: AppSettings, serviceOn: Boolean, onEnable: () -
     LazyColumn(Modifier.fillMaxSize(), contentPadding = listPad(pad), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                BrainLogo(52.dp)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("BrainWise", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     Muted("Reclaim your attention")
@@ -118,17 +120,7 @@ fun HomeScreen(sum: Summary?, s: AppSettings, serviceOn: Boolean, onEnable: () -
                 }
             }
         }
-        if (!serviceOn) item {
-            BWCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Warning, null, tint = ex.warningText)
-                    Spacer(Modifier.width(12.dp))
-                    Text("Tracking is off", fontWeight = FontWeight.Bold)
-                }
-                Muted("Turn on the BrainWise accessibility service so it can count short videos in Instagram, YouTube, Facebook and Snapchat. Everything stays on your phone.", Modifier.padding(vertical = 12.dp))
-                Button(onClick = onEnable, modifier = Modifier.heightIn(min = 48.dp)) { Text("Enable tracking") }
-            }
-        }
+        item { PermissionsCard() }
         if (sum == null) {
             item { ShimmerBox(Modifier.fillMaxWidth().height(320.dp)) }
             item { ShimmerBox(Modifier.fillMaxWidth().height(180.dp)) }
@@ -138,10 +130,13 @@ fun HomeScreen(sum: Summary?, s: AppSettings, serviceOn: Boolean, onEnable: () -
                 val c = stateColor(st)
                 Box(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                        .background(Brush.linearGradient(listOf(Indigo, Purple))).padding(24.dp)
+                        .background(Brush.linearGradient(listOf(ex.heroA, ex.heroB))).padding(24.dp)
                 ) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        BrainView(sum.today.toFloat() / s.dailyLimit.coerceAtLeast(1), c, Color.White.copy(alpha = 0.25f))
+                        Box(contentAlignment = Alignment.Center) {
+                            BrainView(sum.today.toFloat() / s.dailyLimit.coerceAtLeast(1), c, Color.White.copy(alpha = 0.25f))
+                            BrainLogo(112.dp)
+                        }
                         Spacer(Modifier.height(12.dp))
                         Text("${sum.today} / ${s.dailyLimit}", fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
                         Text("short videos today", color = Color.White.copy(alpha = 0.85f))
@@ -256,53 +251,6 @@ fun StatsScreen(sum: Summary?, s: AppSettings, pad: PaddingValues) {
     }
 }
 
-// ------------------------------------------------------------------ FOCUS
-@Composable
-fun FocusScreen(vm: MainViewModel, s: AppSettings, sum: Summary?, pad: PaddingValues) {
-    val left by vm.focusLeft.collectAsStateWithLifecycle()
-    val minutes by vm.focusMinutes.collectAsStateWithLifecycle()
-    val running by vm.focusRunning.collectAsStateWithLifecycle()
-    val haptic = LocalHapticFeedback.current
-    LaunchedEffect(Unit) {
-        vm.focusDone.collect { if (s.haptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
-    }
-    val total = (minutes * 60).coerceAtLeast(1)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = listPad(pad), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { Text("Focus", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
-        item {
-            BWCard {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(15, 25, 45).forEach { m ->
-                            FilterChip(selected = minutes == m, onClick = { vm.pickMinutes(m) }, enabled = !running, label = { Text("$m min") })
-                        }
-                    }
-                    Spacer(Modifier.height(24.dp))
-                    Box(contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(
-                            progress = { 1f - left.toFloat() / total },
-                            modifier = Modifier.size(220.dp), strokeWidth = 12.dp,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant, strokeCap = StrokeCap.Round,
-                        )
-                        Text("%02d:%02d".format(left / 60, left % 60), fontSize = 48.sp, fontWeight = FontWeight.ExtraBold)
-                    }
-                    Spacer(Modifier.height(24.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(
-                            onClick = { if (running) vm.pauseFocus() else vm.startFocus() },
-                            modifier = Modifier.heightIn(min = 52.dp).width(140.dp),
-                        ) { Text(if (running) "Pause" else "Start") }
-                        OutlinedButton(onClick = { vm.resetFocus() }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Reset") }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    Muted("Sessions completed: ${s.focusSessions}  (+15 XP each)")
-                }
-            }
-        }
-        item { Muted("Put your phone down while the timer runs. Keep BrainWise open or in recents so the timer keeps going.") }
-    }
-}
-
 // ------------------------------------------------------------------ AWARDS
 @Composable
 fun AwardsScreen(sum: Summary?, pad: PaddingValues) {
@@ -367,7 +315,7 @@ private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChang
 }
 
 @Composable
-fun SettingsScreen(vm: MainViewModel, s: AppSettings, serviceOn: Boolean, onOpenA11y: () -> Unit, pad: PaddingValues) {
+fun SettingsScreen(vm: MainViewModel, s: AppSettings, serviceOn: Boolean, onOpenA11y: () -> Unit, pad: PaddingValues, onNav: (String) -> Unit = {}) {
     var lim by remember(s.dailyLimit) { mutableFloatStateOf(s.dailyLimit.toFloat()) }
     var confirm by remember { mutableStateOf(false) }
     val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { u -> if (u != null) vm.export(u, false) }
@@ -381,13 +329,27 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings, serviceOn: Boolean, onOpen
         item {
             BWCard {
                 Title("Appearance")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("System", "Light", "Dark").forEachIndexed { i, l ->
-                        FilterChip(selected = s.theme == i, onClick = { vm.setTheme(i) }, label = { Text(l) })
-                    }
+                val pal = com.brainwise.app.data.Palettes.get(s.theme)
+                Muted("Current theme: ${pal.name} (${if (pal.dark) "dark" else "bright"}). It works independently of your phone's dark mode.", Modifier.padding(bottom = 12.dp))
+                Button(onClick = { onNav("themes") }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Choose theme") }
+            }
+        }
+        item {
+            BWCard {
+                Title("Floating bubble")
+                SwitchRow("Usage bubble", "Live time for the app you're using and today's total, over other apps. Drag to move, long-press to hide for 10 minutes.", s.bubble) { on ->
+                    if (on && !canOverlay(ctx)) openOverlaySettings(ctx) else vm.setBubble(on)
                 }
             }
         }
+        item {
+            BWCard {
+                Title("Focus Mode")
+                Muted("${s.blocked.size} apps are set to be blocked during a focus session.", Modifier.padding(bottom = 12.dp))
+                OutlinedButton(onClick = { onNav("apps") }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Choose blocked apps") }
+            }
+        }
+        item { PermissionsCard(always = true) }
         item {
             BWCard {
                 Title("Daily limit")
