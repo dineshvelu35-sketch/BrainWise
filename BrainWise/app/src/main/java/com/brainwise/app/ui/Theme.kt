@@ -1,17 +1,22 @@
 package com.brainwise.app.ui
 
-import android.app.Activity
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
+import com.brainwise.app.R
 import com.brainwise.app.data.Palette
 import com.brainwise.app.data.Palettes
 
@@ -22,51 +27,80 @@ val Red = Color(0xFFEF4444)
 data class Extras(
     val success: Color, val warning: Color, val info: Color, val danger: Color,
     val successText: Color, val warningText: Color, val infoText: Color, val dangerText: Color,
-    val heroA: Color, val heroB: Color,
+    val heroA: Color, val heroB: Color, val onHero: Color,
 )
 
 val LocalPalette = staticCompositionLocalOf { Palettes.all[0] }
-val LocalExtras = staticCompositionLocalOf {
-    Extras(Color(0xFF36C98F), Color(0xFFFFAD5C), Color(0xFF38D9E6), Red, Color(0xFF0F7A55), Color(0xFF9A4A00), Color(0xFF0B7A85), Color(0xFFB91C1C), Color(0xFF1E6FF0), Color(0xFF0A3A8A))
+val LocalExtras = staticCompositionLocalOf { extrasFor(Palettes.all[0]) }
+
+private fun extrasFor(p: Palette): Extras {
+    val dark = p.dark
+    return Extras(
+        success = Color(0xFF36C98F), warning = Color(0xFFFFAD5C), info = Color(p.secondary), danger = Red,
+        successText = if (dark) Color(0xFF5EDCA8) else Color(0xFF0F7A55),
+        warningText = if (dark) Color(0xFFFFB870) else Color(0xFF9A4A00),
+        infoText = if (dark) Color(p.secondary) else Color(Palettes.mix(p.secondary, android.graphics.Color.BLACK, 0.35f)),
+        dangerText = if (dark) Color(0xFFFF8A8A) else Color(0xFFB91C1C),
+        heroA = Color(p.heroA), heroB = Color(p.heroB), onHero = Color(p.onHero),
+    )
 }
 
-/** themeId picks one of four palettes. It never looks at the phone's own dark/light setting. */
+/** Splash style for each theme id (Android 13+ remembers it for the next cold start). */
+fun splashStyleFor(themeId: Int): Int = when (themeId) {
+    1 -> R.style.Theme_BrainWise_Starting_Pink
+    2 -> R.style.Theme_BrainWise_Starting_Forest
+    3 -> R.style.Theme_BrainWise_Starting_Beige
+    else -> R.style.Theme_BrainWise_Starting
+}
+
+/**
+ * themeId picks one of four fixed palettes. Bright stays bright and dark stays dark:
+ * this deliberately never calls isSystemInDarkTheme() and never uses dynamic colour.
+ */
 @Composable
 fun BrainWiseTheme(themeId: Int, content: @Composable () -> Unit) {
     val p: Palette = Palettes.get(themeId)
     val dark = p.dark
     fun c(i: Int) = Color(i)
     fun m(a: Int, b: Int, t: Float) = Color(Palettes.mix(a, b, t))
+    fun on(bgc: Int) = if (Color(bgc).luminance() > 0.45f) Color(0xFF151515) else Color(0xFFFFFBF2)
     val onBg = c(p.text)
     val base = if (dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
         primary = c(p.primary), onPrimary = c(p.onPrimary),
-        primaryContainer = m(p.card, p.primary, 0.30f), onPrimaryContainer = onBg,
-        secondary = c(p.secondary), onSecondary = if (dark) Color(0xFF06201A) else Color(0xFF1B1B2B),
-        secondaryContainer = m(p.card, p.secondary, 0.35f), onSecondaryContainer = onBg,
-        tertiary = c(p.secondary), onTertiary = if (dark) Color(0xFF06201A) else Color(0xFF1B1B2B),
+        primaryContainer = m(p.card, p.primary, 0.22f), onPrimaryContainer = onBg,
+        inversePrimary = c(p.accent),
+        secondary = c(p.secondary), onSecondary = on(p.secondary),
+        secondaryContainer = m(p.card, p.highlight, 0.55f), onSecondaryContainer = onBg,
+        tertiary = c(p.highlight), onTertiary = on(p.highlight),
+        tertiaryContainer = m(p.card, p.highlight, 0.35f), onTertiaryContainer = onBg,
         background = c(p.bg), onBackground = onBg,
         surface = c(p.card), onSurface = onBg,
-        surfaceVariant = m(p.card, p.primary, 0.10f), onSurfaceVariant = m(p.text, p.bg, 0.35f),
-        error = Red, outline = m(p.bg, p.text, 0.22f),
-    )
-    val extras = Extras(
-        success = Color(0xFF36C98F), warning = Color(0xFFFFAD5C), info = c(p.secondary), danger = Red,
-        successText = if (dark) Color(0xFF36C98F) else Color(0xFF0F7A55),
-        warningText = if (dark) Color(0xFFFFAD5C) else Color(0xFF9A4A00),
-        infoText = if (dark) c(p.secondary) else m(p.primary, android.graphics.Color.BLACK, 0.2f),
-        dangerText = if (dark) Color(0xFFFF7B7B) else Color(0xFFB91C1C),
-        heroA = m(p.primary, android.graphics.Color.BLACK, 0.30f),
-        heroB = m(p.primary, android.graphics.Color.BLACK, 0.60f),
+        surfaceVariant = m(p.card, p.text, 0.08f), onSurfaceVariant = m(p.text, p.bg, 0.30f),
+        surfaceTint = Color.Transparent,
+        surfaceBright = c(p.bg2), surfaceDim = m(p.card, p.text, 0.05f),
+        surfaceContainerLowest = c(p.bg2), surfaceContainerLow = m(p.bg, p.card, 0.5f),
+        surfaceContainer = c(p.card), surfaceContainerHigh = m(p.card, p.text, 0.04f),
+        surfaceContainerHighest = m(p.card, p.text, 0.08f),
+        inverseSurface = onBg, inverseOnSurface = c(p.bg),
+        error = Red, onError = Color.White,
+        outline = m(p.bg, p.text, 0.30f), outlineVariant = m(p.bg, p.text, 0.15f),
+        scrim = Color.Black,
     )
     val view = LocalView.current
-    SideEffect {
-        val w = (view.context as? Activity)?.window ?: return@SideEffect
-        val ic = WindowCompat.getInsetsController(w, view)
-        ic.isAppearanceLightStatusBars = !dark
-        ic.isAppearanceLightNavigationBars = !dark
+    // Runs once per theme change (not on every recomposition).
+    LaunchedEffect(p.id) {
+        val act = view.context as? ComponentActivity ?: return@LaunchedEffect
+        // Status + navigation bar icons follow the chosen theme, not the phone setting.
+        val bars = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        act.enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        act.window.setBackgroundDrawable(ColorDrawable(p.bg))
+        if (Build.VERSION.SDK_INT >= 33) {
+            try { act.splashScreen.setSplashScreenTheme(splashStyleFor(p.id)) } catch (_: Exception) { }
+        }
     }
-    CompositionLocalProvider(LocalPalette provides p, LocalExtras provides extras) {
+    CompositionLocalProvider(LocalPalette provides p, LocalExtras provides extrasFor(p)) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
 }

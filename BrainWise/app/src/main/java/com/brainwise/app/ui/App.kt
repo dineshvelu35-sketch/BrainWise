@@ -67,10 +67,13 @@ fun rememberServiceEnabled(): State<Boolean> {
 
 @Composable
 fun BrainWiseRoot(vm: MainViewModel = viewModel()) {
+    val ready by vm.ready.collectAsStateWithLifecycle()
     val s by vm.settings.collectAsStateWithLifecycle()
     val rows by vm.rows.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     LaunchedEffect(s.bubble) { if (s.bubble && AndroidSettings.canDrawOverlays(ctx)) startBubble(ctx) }
+    // Nothing is drawn until the saved theme is known (the splash covers this moment).
+    if (!ready) return
     BrainWiseTheme(s.theme) { AppScaffold(vm, s, rows) }
 }
 

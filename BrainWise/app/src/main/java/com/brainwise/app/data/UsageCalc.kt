@@ -10,7 +10,8 @@ import java.util.Calendar
 
 /** Real foreground time per app since midnight, rebuilt from system usage events (survives restarts). */
 object UsageCalc {
-    class Usage(val current: String?, val perApp: Map<String, Long>, val total: Long)
+    /** onLauncher = the home screen is in front right now. Launcher time is never counted as app usage. */
+    class Usage(val current: String?, val perApp: Map<String, Long>, val total: Long, val onLauncher: Boolean = false)
 
     fun hasAccess(ctx: Context): Boolean {
         val ops = ctx.getSystemService(AppOpsManager::class.java) ?: return false
@@ -21,7 +22,7 @@ object UsageCalc {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
-    fun today(ctx: Context): Usage {
+    fun today(ctx: Context, ignore: Set<String> = emptySet()): Usage {
         val usm = ctx.getSystemService(UsageStatsManager::class.java)
         val cal = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
@@ -34,6 +35,7 @@ object UsageCalc {
         var total = 0L
         var unionStart = -1L
         var current: String? = null
+        var launcherOnTop = false
 
         fun close(pkg: String, t: Long) {
             open.remove(pkg)?.let { per[pkg] = (per[pkg] ?: 0L) + (t - it) }
@@ -44,10 +46,18 @@ object UsageCalc {
             events.getNextEvent(e)
             val pkg = e.packageName ?: continue
             val t = e.timeStamp
+            if (pkg in ignore) { // the home screen: remember whether it is in front, but never count it
+                when (e.eventType) {
+                    1 -> launcherOnTop = true
+                    2, 23 -> launcherOnTop = false
+                }
+                continue
+            }
             when (e.eventType) {
                 1 -> { // ACTIVITY_RESUMED
                     if (!open.containsKey(pkg)) { if (open.isEmpty()) unionStart = t; open[pkg] = t }
                     current = pkg
+                    launcherOnTop = false
                 }
                 2, 23 -> { // ACTIVITY_PAUSED / ACTIVITY_STOPPED
                     close(pkg, t)
@@ -56,12 +66,13 @@ object UsageCalc {
                 16 -> { // SCREEN_NON_INTERACTIVE: nothing is in use while the screen is off
                     open.keys.toList().forEach { close(it, t) }
                     current = null
+                    launcherOnTop = false
                 }
             }
         }
         open.entries.toList().forEach { (pkg, start) -> per[pkg] = (per[pkg] ?: 0L) + (now - start) }
         if (unionStart >= 0) total += now - unionStart
-        return Usage(current?.takeIf { open.containsKey(it) }, per, total)
+        return Usage(current?.takeIf { open.containsKey(it) }, per, total, launcherOnTop)
     }
 
     fun fmt(ms: Long): String {

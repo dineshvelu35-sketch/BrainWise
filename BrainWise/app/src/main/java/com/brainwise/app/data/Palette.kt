@@ -10,24 +10,93 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import androidx.core.graphics.ColorUtils
 
-/** All colours are plain ints so Compose, the accessibility overlay and the bubble share one design system. */
+/**
+ * One fixed colour theme. All colours are plain ARGB ints so Compose, the accessibility
+ * overlays and the floating bubble share exactly one design system.
+ *
+ * `dark` is a property of the theme itself and is NEVER taken from the phone's dark-mode setting.
+ *
+ * primary / onPrimary = button colour and its text colour.
+ * accent              = the theme's "primary accent" from the design brief.
+ * secondary           = secondary accent (charts, progress bars, info text on dark themes).
+ * highlight           = soft highlight colour (selection tints, chips).
+ * brain*              = mascot colours, so the lazy brain keeps one identity in every theme.
+ */
 class Palette(
-    val id: Int, val name: String, val dark: Boolean,
-    val primary: Int, val secondary: Int, val bg: Int, val card: Int, val text: Int, val onPrimary: Int,
-)
+    val id: Int,
+    val name: String,
+    val dark: Boolean,
+    val mood: String,
+    val bg: Int,
+    val bg2: Int,
+    val card: Int,
+    val text: Int,
+    val primary: Int,
+    val onPrimary: Int,
+    val accent: Int,
+    val secondary: Int,
+    val highlight: Int,
+    val heroA: Int,
+    val heroB: Int,
+    val onHero: Int,
+    val brain: Int,
+    val brainDetail: Int,
+    val brainGlow: Int,
+) {
+    val label: String get() = "$name – ${if (dark) "Dark" else "Bright"}"
+}
+
+private fun c(hex: Long) = hex.toInt()
 
 object Palettes {
     val all = listOf(
-        Palette(0, "Ocean Blue", false, 0xFF1E6FF0.toInt(), 0xFF67E8F9.toInt(), 0xFFF5FAFF.toInt(), 0xFFE6F1FD.toInt(), 0xFF0F1E33.toInt(), Color.WHITE),
-        Palette(1, "Focus Purple", false, 0xFF7C3AED.toInt(), 0xFFC4B5FD.toInt(), 0xFFF8F5FF.toInt(), 0xFFEDE7FD.toInt(), 0xFF21153D.toInt(), Color.WHITE),
-        Palette(2, "Midnight Navy", true, 0xFF2F6BFF.toInt(), 0xFF22D3EE.toInt(), 0xFF0A1226.toInt(), 0xFF17223B.toInt(), 0xFFE6EDFB.toInt(), Color.WHITE),
-        Palette(3, "Forest Green", true, 0xFF10B981.toInt(), 0xFFA7F3D0.toInt(), 0xFF0B1A14.toInt(), 0xFF17281F.toInt(), 0xFFE3F4EA.toInt(), 0xFF04201A.toInt()),
+        Palette(
+            id = 0, name = "Cream & Black", dark = false,
+            mood = "Minimal, elegant, premium and distraction-free",
+            bg = c(0xFFF5EEDC), bg2 = c(0xFFFFF9EF), card = c(0xFFECE2C9), text = c(0xFF151515),
+            primary = c(0xFF222222), onPrimary = c(0xFFF5EEDC),
+            accent = c(0xFF222222), secondary = c(0xFF9C7F52), highlight = c(0xFFE3D2AE),
+            heroA = c(0xFF2A2724), heroB = c(0xFF151413), onHero = c(0xFFF5EEDC),
+            brain = c(0xFFF5EEDC), brainDetail = c(0xFF222222), brainGlow = c(0xFFE3D2AE),
+        ),
+        Palette(
+            id = 1, name = "White & Dark Pink", dark = false,
+            mood = "Modern, energetic, attractive and friendly",
+            bg = c(0xFFFFFFFF), bg2 = c(0xFFFFF7FA), card = c(0xFFFDF0F5), text = c(0xFF2B2B2E),
+            primary = c(0xFFC2185B), onPrimary = c(0xFFFFFFFF),
+            accent = c(0xFFC2185B), secondary = c(0xFFD9779A), highlight = c(0xFFF8BBD0),
+            heroA = c(0xFFC2185B), heroB = c(0xFF7E0F3E), onHero = c(0xFFFFFFFF),
+            brain = c(0xFFFDE4EE), brainDetail = c(0xFFC2185B), brainGlow = c(0xFFF8BBD0),
+        ),
+        Palette(
+            id = 2, name = "Forest Green", dark = true,
+            mood = "Calm, focused, natural and sophisticated",
+            bg = c(0xFF102D24), bg2 = c(0xFF0B231C), card = c(0xFF1A4033), text = c(0xFFFFF8E7),
+            primary = c(0xFFF4D35E), onPrimary = c(0xFF102D24),
+            accent = c(0xFFFFF8E7), secondary = c(0xFFF4D35E), highlight = c(0xFF8A9A5B),
+            heroA = c(0xFF1F4A3B), heroB = c(0xFF0B231C), onHero = c(0xFFFFF8E7),
+            brain = c(0xFFFFF8E7), brainDetail = c(0xFF102D24), brainGlow = c(0xFFF4D35E),
+        ),
+        Palette(
+            id = 3, name = "Black & Beige", dark = true,
+            mood = "Premium, minimal, luxurious and professional",
+            bg = c(0xFF121212), bg2 = c(0xFF0B0B0B), card = c(0xFF242424), text = c(0xFFF3EADF),
+            primary = c(0xFFD8C3A5), onPrimary = c(0xFF121212),
+            accent = c(0xFFD8C3A5), secondary = c(0xFFBFA98A), highlight = c(0xFF8B7355),
+            heroA = c(0xFF2E2A25), heroB = c(0xFF151413), onHero = c(0xFFF3EADF),
+            brain = c(0xFFD8C3A5), brainDetail = c(0xFF2A2118), brainGlow = c(0xFFF0E4D2),
+        ),
     )
+
     fun get(id: Int): Palette = all.getOrElse(id) { all[0] }
     fun mix(a: Int, b: Int, t: Float): Int = ColorUtils.blendARGB(a, b, t)
 }
 
-/** The "lazy brain" mascot: folded brain, half-closed eyes, small smile, sleepy "z". Tinted from the palette. */
+/**
+ * The "lazy brain" mascot: folded brain, heavy half-closed eyelids, small smile, sleepy "z".
+ * Shape and proportions never change; only the three brain colours come from the palette.
+ * A detail-coloured outline keeps it readable on any background and at small sizes.
+ */
 class BrainLogoDrawable(private val p: Palette) : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -38,45 +107,61 @@ class BrainLogoDrawable(private val p: Palette) : Drawable() {
         val oy = bounds.top + (bounds.height() - s) / 2
         fun x(v: Float) = ox + v * s
         fun y(v: Float) = oy + v * s
-        val deep = Palettes.mix(p.primary, Color.BLACK, 0.35f)
-        val light = Palettes.mix(p.primary, p.secondary, 0.6f)
+        val lobes = arrayOf(
+            floatArrayOf(.35f, .40f, .25f), floatArrayOf(.65f, .40f, .25f), floatArrayOf(.50f, .60f, .28f),
+            floatArrayOf(.30f, .58f, .18f), floatArrayOf(.70f, .58f, .18f),
+        )
+        val line = .028f * s
 
+        // Stem (accent-coloured on dark themes so it never disappears into the background)
         paint.style = Paint.Style.FILL
-        paint.color = deep
+        paint.color = if (p.dark) p.secondary else p.brainDetail
         c.drawRoundRect(RectF(x(.44f), y(.78f), x(.56f), y(.93f)), .04f * s, .04f * s, paint)
-        paint.color = p.primary
-        c.drawCircle(x(.35f), y(.40f), .25f * s, paint)
-        c.drawCircle(x(.65f), y(.40f), .25f * s, paint)
-        c.drawCircle(x(.50f), y(.60f), .28f * s, paint)
-        c.drawCircle(x(.30f), y(.58f), .18f * s, paint)
-        c.drawCircle(x(.70f), y(.58f), .18f * s, paint)
-        paint.color = light
-        paint.alpha = 150
-        c.drawCircle(x(.30f), y(.27f), .08f * s, paint)
-        paint.alpha = 255
 
+        // Outline: the same lobes, slightly larger, in the detail colour; the fill covers the inside.
+        paint.color = if (p.dark) p.secondary else p.brainDetail
+        for (l in lobes) c.drawCircle(x(l[0]), y(l[1]), l[2] * s + line, paint)
+        paint.color = p.brain
+        for (l in lobes) c.drawCircle(x(l[0]), y(l[1]), l[2] * s, paint)
+
+        // Soft highlight
+        paint.color = p.brainGlow
+        c.drawCircle(x(.30f), y(.27f), .075f * s, paint)
+
+        // Folds
         paint.style = Paint.Style.STROKE
         paint.strokeCap = Paint.Cap.ROUND
-        paint.strokeWidth = .025f * s
-        paint.color = deep
+        paint.strokeWidth = line
+        paint.color = p.brainDetail
         c.drawArc(RectF(x(.22f), y(.18f), x(.46f), y(.40f)), 200f, 160f, false, paint)
         c.drawArc(RectF(x(.54f), y(.18f), x(.78f), y(.40f)), 180f, 160f, false, paint)
         c.drawLine(x(.5f), y(.16f), x(.5f), y(.36f), paint)
 
+        // Sleepy eyes: white eyeball, pupil, heavy eyelid over the top half.
         for (cx in floatArrayOf(.38f, .62f)) {
             paint.style = Paint.Style.FILL
             paint.color = Color.WHITE
             c.drawCircle(x(cx), y(.58f), .078f * s, paint)
-            paint.color = 0xFF1B1B2B.toInt()
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = line * 0.6f
+            paint.color = p.brainDetail
+            c.drawCircle(x(cx), y(.58f), .078f * s, paint)
+            paint.style = Paint.Style.FILL
+            paint.color = 0xFF1B1B1B.toInt()
             c.drawCircle(x(cx), y(.60f), .03f * s, paint)
-            paint.color = deep // heavy eyelid covers the top half
+            paint.color = p.brainDetail
             c.drawArc(RectF(x(cx - .085f), y(.495f), x(cx + .085f), y(.665f)), 180f, 180f, true, paint)
         }
+
+        // Small smile
         paint.style = Paint.Style.STROKE
-        paint.color = deep
+        paint.strokeWidth = line
+        paint.color = p.brainDetail
         c.drawArc(RectF(x(.44f), y(.68f), x(.58f), y(.76f)), 20f, 140f, false, paint)
+
+        // Sleepy "z"
         paint.style = Paint.Style.FILL
-        paint.color = light
+        paint.color = if (p.dark) p.brainGlow else p.brainDetail
         paint.typeface = Typeface.DEFAULT_BOLD
         paint.textSize = .14f * s
         c.drawText("z", x(.82f), y(.17f), paint)

@@ -25,6 +25,7 @@ import com.brainwise.app.BrainWiseApp
 import com.brainwise.app.MainActivity
 import com.brainwise.app.data.BrainLogoDrawable
 import com.brainwise.app.data.Distractions
+import com.brainwise.app.data.Foreground
 import com.brainwise.app.data.Palettes
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -84,6 +85,7 @@ class ReelAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        Foreground.serviceActive.value = true
         scope.launch {
             app.store.flow.collect { s ->
                 settings = s
@@ -99,6 +101,8 @@ class ReelAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val e = event ?: return
+        // Tell the floating bubble which app is in front (instantly hides it on the home screen).
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) Foreground.report(this, e.packageName?.toString())
         if (handleFocus()) return
         val pkg = e.packageName?.toString()
         if (pkg == packageName) return
@@ -288,12 +292,14 @@ class ReelAccessibilityService : AccessibilityService() {
         val tv = overlay ?: return
         val limit = settings.dailyLimit
         tv.text = "\uD83E\uDDE0 $todayTotal / $limit"
-        val c = when {
-            todayTotal >= limit -> 0xFFDC2626
-            todayTotal >= limit * 0.8 -> 0xFFC2410C
-            else -> 0xFF6255E7
+        val p = Palettes.get(settings.theme)
+        val (bg, fg) = when {
+            todayTotal >= limit -> 0xFFDC2626.toInt() to Color.WHITE
+            todayTotal >= limit * 0.8 -> 0xFFC2410C.toInt() to Color.WHITE
+            else -> p.primary to p.onPrimary
         }
-        tv.background = GradientDrawable().apply { cornerRadius = 80f; setColor(c.toInt()) }
+        tv.setTextColor(fg)
+        tv.background = GradientDrawable().apply { cornerRadius = 80f; setColor(bg) }
     }
 
     private fun hideOverlay() {
@@ -306,6 +312,7 @@ class ReelAccessibilityService : AccessibilityService() {
     override fun onInterrupt() {}
 
     override fun onDestroy() {
+        Foreground.serviceActive.value = false
         hideOverlay()
         hideBlock()
         scope.cancel()

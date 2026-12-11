@@ -17,7 +17,10 @@ import kotlinx.coroutines.flow.map
 
 private val Context.ds by preferencesDataStore("brainwise_settings")
 
-/** theme = palette id (0 Ocean Blue, 1 Focus Purple, 2 Midnight Navy, 3 Forest Green). */
+/**
+ * theme = palette id: 0 Cream & Black (bright), 1 White & Dark Pink (bright), 2 Forest Green (dark), 3 Black & Beige (dark).
+ * bubbleHidden = the user double-tapped the bubble away; it stays hidden until restored from the notification or Settings.
+ */
 data class AppSettings(
     val theme: Int = 0,
     val dailyLimit: Int = 50,
@@ -27,6 +30,7 @@ data class AppSettings(
     val reminders: Boolean = true,
     val focusSessions: Int = 0,
     val bubble: Boolean = false,
+    val bubbleHidden: Boolean = false,
     val focusEnd: Long = 0L,
     val focusMin: Int = 25,
     val blocked: Set<String> = Distractions.preset,
@@ -65,6 +69,7 @@ class SettingsStore(private val ctx: Context) {
         val reminders = booleanPreferencesKey("reminders")
         val focus = intPreferencesKey("focus")
         val bubble = booleanPreferencesKey("bubble")
+        val bubbleHidden = booleanPreferencesKey("bubble_hidden")
         val focusEnd = longPreferencesKey("focus_end")
         val focusMin = intPreferencesKey("focus_min")
         val blocked = stringSetPreferencesKey("blocked")
@@ -82,6 +87,7 @@ class SettingsStore(private val ctx: Context) {
                 reminders = p[K.reminders] ?: true,
                 focusSessions = p[K.focus] ?: 0,
                 bubble = p[K.bubble] ?: false,
+                bubbleHidden = p[K.bubbleHidden] ?: false,
                 focusEnd = p[K.focusEnd] ?: 0L,
                 focusMin = p[K.focusMin] ?: 25,
                 blocked = p[K.blocked] ?: Distractions.preset,
@@ -96,6 +102,7 @@ class SettingsStore(private val ctx: Context) {
     suspend fun setReminders(v: Boolean) { ctx.ds.edit { it[K.reminders] = v } }
     suspend fun addFocusSession() { ctx.ds.edit { it[K.focus] = (it[K.focus] ?: 0) + 1 } }
     suspend fun setBubble(v: Boolean) { ctx.ds.edit { it[K.bubble] = v } }
+    suspend fun setBubbleHidden(v: Boolean) { ctx.ds.edit { it[K.bubbleHidden] = v } }
     suspend fun setBlocked(v: Set<String>) { ctx.ds.edit { it[K.blocked] = v } }
     suspend fun startFocus(minutes: Int) {
         ctx.ds.edit { it[K.focusMin] = minutes; it[K.focusEnd] = System.currentTimeMillis() + minutes * 60_000L }

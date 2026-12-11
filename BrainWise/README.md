@@ -52,3 +52,10 @@ platform stops counting, adjust its `keys` list there.
 - **Not possible without Device Owner/Lock Task mode**: stopping a user from disabling the service, force-stopping or uninstalling
   BrainWise. A Device Owner mode is not included.
 - Permissions: Accessibility, Usage access, Display over other apps, Notifications (Settings > Set up BrainWise).
+
+## v1.2.0 — themes and bubble update
+
+- **Four fixed themes:** Cream & Black (bright), White & Dark Pink (bright), Forest Green (dark) and Black & Beige (dark). The phone's dark mode never changes them. The choice is saved in DataStore and applies to every screen, the status and navigation bars, dialogs, charts, the bubble, the reel counter and the Focus block screen.
+- **Themed mascot:** the lazy-brain logo is recoloured for each theme. On Android 13+ the splash screen also matches the chosen theme from the next launch on. The launcher icon is fixed: a cream brain on black.
+- **Bubble hidden on the home screen:** detected instantly through the accessibility service, or within about 1 s through usage access when that service is off. Time on the home screen is not counted as app usage.
+- **Double-tap to hide:** the second tap must start within 300 ms of the first tap ending. A single tap opens BrainWise only after that window has passed. Hiding never stops tracking or Focus Mode. Bring the bubble back with "Show bubble" in the notification or "Show bubble again" in Settings.

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -25,8 +26,10 @@ import org.json.JSONObject
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val a = app as BrainWiseApp
 
+    /** False until the saved settings (and theme) have been read, so the splash can wait for them. */
+    val ready = MutableStateFlow(false)
     val settings: StateFlow<AppSettings> =
-        a.store.flow.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+        a.store.flow.onEach { ready.value = true }.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
     val rows: StateFlow<List<DailyCount>?> =
         a.db.dao().observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -37,7 +40,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setHaptics(v: Boolean) = viewModelScope.launch { a.store.setHaptics(v) }
     fun setReminders(v: Boolean) = viewModelScope.launch { a.store.setReminders(v) }
     fun clearData() = viewModelScope.launch { a.db.dao().clear() }
-    fun setBubble(on: Boolean) = viewModelScope.launch { a.store.setBubble(on); if (on) startBubble(a) }
+    fun setBubble(on: Boolean) = viewModelScope.launch {
+        a.store.setBubble(on)
+        if (on) { a.store.setBubbleHidden(false); startBubble(a) }
+    }
+    fun showBubbleAgain() = viewModelScope.launch { a.store.setBubbleHidden(false); startBubble(a) }
     fun setBlocked(v: Set<String>) = viewModelScope.launch { a.store.setBlocked(v) }
     fun startFocus(min: Int) = viewModelScope.launch { a.store.startFocus(min) }
     fun finishFocus() = viewModelScope.launch { a.store.endFocus(true) }

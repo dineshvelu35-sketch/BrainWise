@@ -1,10 +1,35 @@
 <resources>
+    <!--
+      One splash style per BrainWise theme. On Android 13+ the app tells the system which one to use
+      for the next launch, so the splash matches the chosen theme. Older Android versions always
+      show the default (Cream &amp; Black) splash.
+    -->
     <style name="Theme.BrainWise.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#1E6FF0</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenBackground">#F5EEDC</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/logo_cream</item>
         <item name="windowSplashScreenAnimationDuration">600</item>
         <item name="postSplashScreenTheme">@style/Theme.BrainWise</item>
     </style>
+    <style name="Theme.BrainWise.Starting.Pink" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#FFFFFF</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/logo_pink</item>
+        <item name="windowSplashScreenAnimationDuration">600</item>
+        <item name="postSplashScreenTheme">@style/Theme.BrainWise</item>
+    </style>
+    <style name="Theme.BrainWise.Starting.Forest" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#102D24</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/logo_forest</item>
+        <item name="windowSplashScreenAnimationDuration">600</item>
+        <item name="postSplashScreenTheme">@style/Theme.BrainWise</item>
+    </style>
+    <style name="Theme.BrainWise.Starting.Beige" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#121212</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/logo_beige</item>
+        <item name="windowSplashScreenAnimationDuration">600</item>
+        <item name="postSplashScreenTheme">@style/Theme.BrainWise</item>
+    </style>
+
+    <!-- No values-night override: the phone's dark mode never changes BrainWise colours. -->
     <style name="Theme.BrainWise" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_bg</item>
     </style>

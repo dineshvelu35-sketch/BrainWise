@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lazy-brain mascot. Same shape in every theme; only the colours change. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#F4D35E" android:pathData="M51,75 h6 v9 h-6 z" />
+    <path android:strokeColor="#F4D35E" android:strokeWidth="3"
+        android:pathData="M27.6,47.4 a16.5,16.5 0 1,0 33,0 a16.5,16.5 0 1,0 -33,0 M47.4,47.4 a16.5,16.5 0 1,0 33,0 a16.5,16.5 0 1,0 -33,0 M35.5,60.6 a18.5,18.5 0 1,0 37,0 a18.5,18.5 0 1,0 -37,0 M28.9,59.3 a11.9,11.9 0 1,0 23.8,0 a11.9,11.9 0 1,0 -23.8,0 M55.3,59.3 a11.9,11.9 0 1,0 23.8,0 a11.9,11.9 0 1,0 -23.8,0" />
+    <path android:fillColor="#FFF8E7"
+        android:pathData="M27.6,47.4 a16.5,16.5 0 1,0 33,0 a16.5,16.5 0 1,0 -33,0 M47.4,47.4 a16.5,16.5 0 1,0 33,0 a16.5,16.5 0 1,0 -33,0 M35.5,60.6 a18.5,18.5 0 1,0 37,0 a18.5,18.5 0 1,0 -37,0 M28.9,59.3 a11.9,11.9 0 1,0 23.8,0 a11.9,11.9 0 1,0 -23.8,0 M55.3,59.3 a11.9,11.9 0 1,0 23.8,0 a11.9,11.9 0 1,0 -23.8,0" />
+    <path android:fillColor="#F4D35E" android:pathData="M37,38.5 a4.2,4.2 0 1,0 8.4,0 a4.2,4.2 0 1,0 -8.4,0" />
+    <path android:strokeColor="#102D24" android:strokeWidth="1.8" android:strokeLineCap="round"
+        android:pathData="M36,40 q8,-8 16,0 M56,40 q8,-8 16,0 M54,36 l0,10" />
+    <path android:fillColor="#FFFFFF" android:strokeColor="#102D24" android:strokeWidth="0.9"
+        android:pathData="M41.1,59.3 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0 M56.9,59.3 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+    <path android:fillColor="#1B1B1B"
+        android:pathData="M44.4,60.6 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0 M60.2,60.6 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
+    <path android:fillColor="#102D24"
+        android:pathData="M40.8,59.3 a5.3,5.3 0 0,1 10.6,0 z M56.6,59.3 a5.3,5.3 0 0,1 10.6,0 z" />
+    <path android:strokeColor="#102D24" android:strokeWidth="1.8" android:strokeLineCap="round"
+        android:pathData="M49,67.5 q5,3.5 10,0" />
+</vector>

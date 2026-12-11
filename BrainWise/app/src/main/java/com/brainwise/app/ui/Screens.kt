@@ -134,18 +134,18 @@ fun HomeScreen(sum: Summary?, s: AppSettings, serviceOn: Boolean, onEnable: () -
                 ) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(contentAlignment = Alignment.Center) {
-                            BrainView(sum.today.toFloat() / s.dailyLimit.coerceAtLeast(1), c, Color.White.copy(alpha = 0.25f))
+                            BrainView(sum.today.toFloat() / s.dailyLimit.coerceAtLeast(1), c, ex.onHero.copy(alpha = 0.25f))
                             BrainLogo(112.dp)
                         }
                         Spacer(Modifier.height(12.dp))
-                        Text("${sum.today} / ${s.dailyLimit}", fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                        Text("short videos today", color = Color.White.copy(alpha = 0.85f))
+                        Text("${sum.today} / ${s.dailyLimit}", fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = ex.onHero)
+                        Text("short videos today", color = ex.onHero.copy(alpha = 0.85f))
                         Spacer(Modifier.height(12.dp))
-                        Surface(shape = RoundedCornerShape(50), color = Color.White) {
-                            Text(st.title, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = Color(0xFF1B1B2B), fontWeight = FontWeight.Bold)
+                        Surface(shape = RoundedCornerShape(50), color = ex.onHero) {
+                            Text(st.title, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = ex.heroB, fontWeight = FontWeight.Bold)
                         }
                         Spacer(Modifier.height(8.dp))
-                        Text(st.blurb, color = Color.White, textAlign = TextAlign.Center)
+                        Text(st.blurb, color = ex.onHero, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -330,15 +330,19 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings, serviceOn: Boolean, onOpen
             BWCard {
                 Title("Appearance")
                 val pal = com.brainwise.app.data.Palettes.get(s.theme)
-                Muted("Current theme: ${pal.name} (${if (pal.dark) "dark" else "bright"}). It works independently of your phone's dark mode.", Modifier.padding(bottom = 12.dp))
+                Muted("Current theme: ${pal.label}. It never changes with your phone's dark mode.", Modifier.padding(bottom = 12.dp))
                 Button(onClick = { onNav("themes") }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Choose theme") }
             }
         }
         item {
             BWCard {
                 Title("Floating bubble")
-                SwitchRow("Usage bubble", "Live time for the app you're using and today's total, over other apps. Drag to move, long-press to hide for 10 minutes.", s.bubble) { on ->
+                SwitchRow("Usage bubble", "Live time for the app you're using and today's total, over other apps. Hidden on your home screen. Tap to open BrainWise, double-tap to hide, drag to move, long-press to hide for 10 minutes.", s.bubble) { on ->
                     if (on && !canOverlay(ctx)) openOverlaySettings(ctx) else vm.setBubble(on)
+                }
+                if (s.bubble && s.bubbleHidden) {
+                    Muted("The bubble is hidden. Screen-time tracking and Focus Mode keep running.", Modifier.padding(vertical = 8.dp))
+                    Button(onClick = { vm.showBubbleAgain() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Show bubble again") }
                 }
             }
         }

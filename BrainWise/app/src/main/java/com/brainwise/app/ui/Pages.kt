@@ -149,7 +149,6 @@ fun PermissionsCard(always: Boolean = false) {
 }
 
 // ------------------------------------------------------------ theme page
-private val moods = listOf("Trust, clarity, productivity", "Creativity and calm", "Deep concentration", "Balance and relaxation")
 
 @Composable
 fun ThemePage(s: AppSettings, onPick: (Int) -> Unit, onBack: () -> Unit, pad: PaddingValues) {
@@ -167,7 +166,7 @@ fun ThemePage(s: AppSettings, onPick: (Int) -> Unit, onBack: () -> Unit, pad: Pa
         }
         item {
             Text(
-                "Your choice is used everywhere and ignores your phone's dark mode setting.",
+                "Bright themes stay bright and dark themes stay dark, whatever your phone's dark mode is set to. Your choice is saved and used on every screen.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -191,12 +190,19 @@ fun ThemePage(s: AppSettings, onPick: (Int) -> Unit, onBack: () -> Unit, pad: Pa
                     }
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(p.name, color = Color(p.text), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                        Text(moods[p.id], color = Color(p.text).copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall)
+                        Text(p.label, color = Color(p.text), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        Text(p.mood, color = Color(p.text).copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall)
                         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(p.primary, p.secondary, p.bg, p.card).forEach {
+                            listOf(p.bg, p.card, p.primary, p.secondary, p.highlight).forEach {
                                 Box(Modifier.size(20.dp).clip(CircleShape).background(Color(it)).border(1.dp, Color(p.text).copy(alpha = 0.2f), CircleShape))
                             }
+                        }
+                        // Mini preview of a real button in this theme.
+                        Box(
+                            Modifier.padding(top = 10.dp).clip(RoundedCornerShape(50)).background(Color(p.primary))
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                        ) {
+                            Text("Start focus", color = Color(p.onPrimary), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         }
                     }
                     if (sel) Icon(Icons.Filled.CheckCircle, "Selected", tint = Color(p.primary))
