@@ -14,7 +14,8 @@ import androidx.core.graphics.ColorUtils
  * One fixed colour theme. All colours are plain ARGB ints so Compose, the accessibility
  * overlays and the floating bubble share exactly one design system.
  *
- * `dark` is a property of the theme itself and is NEVER taken from the phone's dark-mode setting.
+ * `dark` only tells the code which way to tune contrast (light text on a deep background or the reverse).
+ * It is a fixed property of the theme and is NEVER taken from the phone's dark-mode setting.
  *
  * primary / onPrimary = button colour and its text colour.
  * accent              = the theme's "primary accent" from the design brief.
@@ -48,7 +49,8 @@ class Palette(
     /** "Over the limit" colour (must stand out from this theme's accent). */
     val alert: Int = 0xFFEF4444.toInt(),
 ) {
-    val label: String get() = "$name – ${if (dark) "Dark" else "Bright"}"
+    /** Shown to the user. Themes are never called "bright" or "dark": each one simply stays as it is. */
+    val label: String get() = name
 }
 
 private fun c(hex: Long) = hex.toInt()

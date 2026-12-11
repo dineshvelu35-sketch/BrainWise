@@ -335,7 +335,7 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings, serviceOn: Boolean, onOpen
             BWCard {
                 Title("Appearance")
                 val pal = com.brainwise.app.data.Palettes.get(s.theme)
-                Muted("Current theme: ${pal.label}. It never changes with your phone's dark mode.", Modifier.padding(bottom = 12.dp))
+                Muted("Current theme: ${pal.label}", Modifier.padding(bottom = 12.dp))
                 Button(onClick = { onNav("themes") }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Choose theme") }
             }
         }

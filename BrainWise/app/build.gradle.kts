@@ -12,8 +12,8 @@ android {
         applicationId = "com.brainwise.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.3.1"
     }
 
     val ksPath: String? = System.getenv("BW_KEYSTORE")

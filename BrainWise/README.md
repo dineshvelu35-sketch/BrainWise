@@ -69,3 +69,8 @@ platform stops counting, adjust its `keys` list there.
 - **Themed everywhere:** the Home progress ring, streak chip, chart, reel counter (⚠️ near the limit, ⛔ over it), bubble, block screen, splash and logo all use the chosen theme's colours.
 - **Usage bubble switch:** turns on by itself after you allow "Display over other apps".
 - **Focus durations** scroll sideways on narrow phones, so every option can be tapped.
+
+## v1.3.1
+
+- **Themes no longer invert in phone dark mode.** Android 16's "expanded dark theme" (and similar OEM features) invert any app that declares a light theme. Every BrainWise window now declares `isLightTheme=false`, so the system leaves its colours alone.
+- **Theme names only:** the "Bright" and "Dark" labels and headings are removed from the theme page and Settings.

@@ -166,47 +166,44 @@ fun ThemePage(s: AppSettings, onPick: (Int) -> Unit, onBack: () -> Unit, pad: Pa
         }
         item {
             Text(
-                "Bright themes stay bright and dark themes stay dark, whatever your phone's dark mode is set to. Your choice is saved and used on every screen, the floating bubble, the counter and the Focus screen. Your home-screen icon switches to match when you leave BrainWise.",
+                "Each theme always looks exactly the same, whatever your phone's display settings. Your choice is saved and used on every screen, the floating bubble, the counter and the Focus screen. Your home-screen icon switches to match when you leave BrainWise.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        listOf("Bright themes" to false, "Dark themes" to true).forEach { (heading, dark) ->
-            item { Text(heading, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-            items(Palettes.all.filter { it.dark == dark }, key = { it.id }) { p ->
-                val sel = p.id == s.theme
-                val shape = RoundedCornerShape(24.dp)
-                Row(
-                    Modifier.fillMaxWidth().clip(shape).background(Color(p.card))
-                        .border(if (sel) 3.dp else 1.dp, if (sel) Color(p.primary) else Color(p.text).copy(alpha = 0.15f), shape)
-                        .clickable {
-                            if (s.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onPick(p.id)
-                        }
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)).background(Color(p.bg)), contentAlignment = Alignment.Center) {
-                        BrainLogo(60.dp, p)
+        items(Palettes.all, key = { it.id }) { p ->
+            val sel = p.id == s.theme
+            val shape = RoundedCornerShape(24.dp)
+            Row(
+                Modifier.fillMaxWidth().clip(shape).background(Color(p.card))
+                    .border(if (sel) 3.dp else 1.dp, if (sel) Color(p.primary) else Color(p.text).copy(alpha = 0.15f), shape)
+                    .clickable {
+                        if (s.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onPick(p.id)
                     }
-                    Spacer(Modifier.width(16.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(p.label, color = Color(p.text), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                        Text(p.mood, color = Color(p.text).copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall)
-                        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(p.bg, p.card, p.primary, p.secondary, p.highlight).forEach {
-                                Box(Modifier.size(20.dp).clip(CircleShape).background(Color(it)).border(1.dp, Color(p.text).copy(alpha = 0.2f), CircleShape))
-                            }
-                        }
-                        // Mini preview of a real button in this theme.
-                        Box(
-                            Modifier.padding(top = 10.dp).clip(RoundedCornerShape(50)).background(Color(p.primary))
-                                .padding(horizontal = 14.dp, vertical = 6.dp),
-                        ) {
-                            Text("Start focus", color = Color(p.onPrimary), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    if (sel) Icon(Icons.Filled.CheckCircle, "Selected", tint = Color(p.primary))
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)).background(Color(p.bg)), contentAlignment = Alignment.Center) {
+                    BrainLogo(60.dp, p)
                 }
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(p.label, color = Color(p.text), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    Text(p.mood, color = Color(p.text).copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall)
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(p.bg, p.card, p.primary, p.secondary, p.highlight).forEach {
+                            Box(Modifier.size(20.dp).clip(CircleShape).background(Color(it)).border(1.dp, Color(p.text).copy(alpha = 0.2f), CircleShape))
+                        }
+                    }
+                    // Mini preview of a real button in this theme.
+                    Box(
+                        Modifier.padding(top = 10.dp).clip(RoundedCornerShape(50)).background(Color(p.primary))
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                    ) {
+                        Text("Start focus", color = Color(p.onPrimary), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
+                }
+                if (sel) Icon(Icons.Filled.CheckCircle, "Selected", tint = Color(p.primary))
             }
         }
     }
