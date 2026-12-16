@@ -200,7 +200,7 @@ class BubbleService : Service() {
 
     private fun style(p: Palette) {
         root?.background = GradientDrawable().apply { cornerRadius = 200f; setColor(p.card); setStroke(4, p.primary) }
-        logo?.setImageDrawable(BrainLogoDrawable(p))
+        logo?.setImageDrawable(BrainLogoDrawable(this, p))
         val time = if (p.dark) p.secondary else p.primary
         t1?.setTextColor(p.text); t2?.setTextColor(time); t3?.setTextColor(Palettes.mix(p.text, p.card, 0.35f))
     }

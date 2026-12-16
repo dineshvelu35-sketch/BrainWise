@@ -79,7 +79,8 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun BrainLogo(size: Dp = 56.dp, palette: Palette = LocalPalette.current) {
-    val d = remember(palette) { BrainLogoDrawable(palette) }
+    val ctx = LocalContext.current
+    val d = remember(palette) { BrainLogoDrawable(ctx, palette) }
     Canvas(Modifier.size(size)) {
         drawIntoCanvas { c ->
             d.setBounds(0, 0, this.size.width.toInt(), this.size.height.toInt())
