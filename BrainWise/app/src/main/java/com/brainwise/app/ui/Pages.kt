@@ -134,11 +134,9 @@ fun PermissionsCard(always: Boolean = false) {
     }
     if (!always && rows.all { it.ok }) return
     BWCard {
-        Text("Quick Setup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(
-            "Everything stays on your phone. Used only for what's described below.",
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+            "Quick Setup", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(bottom = 8.dp),
         )
         rows.forEach { r ->
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
