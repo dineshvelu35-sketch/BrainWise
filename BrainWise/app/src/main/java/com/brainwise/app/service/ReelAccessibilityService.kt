@@ -89,6 +89,7 @@ class ReelAccessibilityService : AccessibilityService() {
     private var todayTotal = 0
     private var inReels = false
     private var lastIndex = -1
+    private var leftAt = 0L
     private var lastCountAt = 0L
     private var lastBlockAt = 0L
     private var overlay: TextView? = null
@@ -127,12 +128,16 @@ class ReelAccessibilityService : AccessibilityService() {
         // Tell the floating bubble which app is in front (instantly hides it on the home screen).
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) Foreground.report(this, e.packageName?.toString())
         if (handleFocus()) return
-        val pkg = e.packageName?.toString()
-        if (pkg == packageName) return
+        // Decide from the app actually in front, not from whichever window sent the event.
+        // The status bar, keyboard, notifications and BrainWise's own counter overlay send
+        // events too; treating those as "left reels" made each return count as a new reel,
+        // so the count climbed by itself with no scrolling at all.
+        val root = rootInActiveWindow ?: return
+        val pkg = root.packageName?.toString() ?: return
+        if (pkg == packageName) { leaveReels(); return }
         val platform = Platform.fromPkg(pkg)
         if (platform == null) { leaveReels(); return }
 
-        val root = rootInActiveWindow ?: return
         val reel = PlatformDetector.isReelScreen(platform, root)
         if (!reel) { leaveReels(); return }
 
@@ -142,9 +147,13 @@ class ReelAccessibilityService : AccessibilityService() {
 
         if (!inReels) {
             inReels = true
-            lastIndex = -1
             showOverlay()
-            registerReel(platform)
+            // A brief flicker out of the player (a dialog, the screen tree refreshing) is not
+            // a new reel: only count re-entry after being away for a few seconds.
+            if (SystemClock.elapsedRealtime() - leftAt > 3000) {
+                lastIndex = -1
+                registerReel(platform)
+            }
         } else if (e.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && movedToNextReel(e, root)) {
             registerReel(platform)
         }
@@ -284,7 +293,7 @@ class ReelAccessibilityService : AccessibilityService() {
     }
 
     private fun leaveReels() {
-        if (inReels) { inReels = false; hideOverlay() }
+        if (inReels) { inReels = false; leftAt = SystemClock.elapsedRealtime(); hideOverlay() }
     }
 
     private fun registerReel(p: Platform) {
