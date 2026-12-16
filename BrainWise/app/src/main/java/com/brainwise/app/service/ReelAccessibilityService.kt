@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -41,19 +42,35 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 object PlatformDetector {
-    /** Bounded walk of the window tree looking for view ids that identify a reel/short player. */
+    /**
+     * True only while a reel/short player is visible and fills the app window, i.e. the
+     * full-screen viewer is open. Reel previews in a feed, Shorts shelves and the Reels tab
+     * kept alive in the background carry the same view ids, so a match alone is not enough.
+     */
     fun isReelScreen(p: Platform, root: AccessibilityNodeInfo): Boolean {
+        val win = Rect()
+        root.getBoundsInScreen(win)
+        if (win.width() <= 0 || win.height() <= 0) return false
+        val r = Rect()
         val stack = mutableListOf(root)
         var seen = 0
         while (stack.isNotEmpty() && seen < 600) {
             val n = stack.removeAt(stack.lastIndex)
             seen++
+            if (!n.isVisibleToUser) continue // hidden tabs and off-screen views can't be "watched"
             val id = n.viewIdResourceName?.lowercase()
-            if (id != null && p.keys.any { id.contains(it) }) return true
+            if (id != null && p.keys.any { id.contains(it) }) {
+                n.getBoundsInScreen(r)
+                if (fillsWindow(r, win)) return true
+            }
             for (i in 0 until n.childCount) n.getChild(i)?.let { stack.add(it) }
         }
         return false
     }
+
+    /** A full-screen player: (almost) the whole width and most of the height of the app window. */
+    fun fillsWindow(r: Rect, win: Rect): Boolean =
+        r.width() >= win.width() * 0.9f && r.height() >= win.height() * 0.7f
 }
 
 object Haptics {
@@ -71,6 +88,7 @@ class ReelAccessibilityService : AccessibilityService() {
     private var cachedDate = ""
     private var todayTotal = 0
     private var inReels = false
+    private var lastIndex = -1
     private var lastCountAt = 0L
     private var lastBlockAt = 0L
     private var overlay: TextView? = null
@@ -93,10 +111,14 @@ class ReelAccessibilityService : AccessibilityService() {
                 withContext(Dispatchers.Main) { if (!s.overlay) hideOverlay() else updateOverlay() }
             }
         }
+        // Follow the stored counts, so "Delete all counts" (or any other change) takes effect
+        // at once instead of after the service restarts.
         scope.launch {
-            val d = Dates.today()
-            val t = app.db.dao().totalForDay(d)
-            withContext(Dispatchers.Main) { cachedDate = d; todayTotal = t }
+            app.db.dao().observeAll().collect { rows ->
+                val d = Dates.today()
+                val t = rows.filter { it.date == d }.sumOf { it.count }
+                withContext(Dispatchers.Main) { cachedDate = d; todayTotal = t; updateOverlay() }
+            }
         }
     }
 
@@ -120,11 +142,36 @@ class ReelAccessibilityService : AccessibilityService() {
 
         if (!inReels) {
             inReels = true
+            lastIndex = -1
             showOverlay()
             registerReel(platform)
-        } else if (e.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+        } else if (e.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && movedToNextReel(e, root)) {
             registerReel(platform)
         }
+    }
+
+    /**
+     * One count per reel, not per scroll event. A single swipe (and any scrolling of comments,
+     * captions or small carousels) sends many scroll events; only the full-screen pager moving
+     * to a different item counts.
+     */
+    private fun movedToNextReel(e: AccessibilityEvent, root: AccessibilityNodeInfo): Boolean {
+        val src = try { e.source } catch (_: Exception) { null }
+        if (src != null) {
+            val win = Rect().also { root.getBoundsInScreen(it) }
+            val r = Rect().also { src.getBoundsInScreen(it) }
+            if (!PlatformDetector.fillsWindow(r, win)) return false
+        }
+        val idx = e.fromIndex
+        if (idx >= 0) {
+            // The pager reports which item is first on screen; it only changes when a new reel arrives.
+            if (lastIndex == -1) { lastIndex = idx; return false } // the reel counted on entry
+            if (idx == lastIndex) return false
+            lastIndex = idx
+            return true
+        }
+        // App doesn't report item positions: at most one count per 1.5 s of swiping.
+        return SystemClock.elapsedRealtime() - lastCountAt >= 1500
     }
 
 
