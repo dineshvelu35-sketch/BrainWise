@@ -4,6 +4,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -152,6 +153,14 @@ class BrainLogoDrawable(private val p: Palette) : Drawable() {
         c.drawArc(RectF(x(.22f), y(.18f), x(.46f), y(.40f)), 200f, 160f, false, paint)
         c.drawArc(RectF(x(.54f), y(.18f), x(.78f), y(.40f)), 180f, 160f, false, paint)
         c.drawLine(x(.5f), y(.16f), x(.5f), y(.36f), paint)
+
+        // Side folds: a gentle crease down each temple, so the dome reads as a wrinkled
+        // brain all the way round, not just on top.
+        paint.strokeWidth = line * 0.8f
+        val foldL = Path().apply { moveTo(x(.315f), y(.33f)); quadTo(x(.265f), y(.435f), x(.315f), y(.54f)) }
+        val foldR = Path().apply { moveTo(x(.685f), y(.33f)); quadTo(x(.735f), y(.435f), x(.685f), y(.54f)) }
+        c.drawPath(foldL, paint)
+        c.drawPath(foldR, paint)
 
         // Brows: a quick confident arch, not a hooded lid
         paint.strokeWidth = line * 0.85f
