@@ -70,6 +70,12 @@ platform stops counting, adjust its `keys` list there.
 - **Usage bubble switch:** turns on by itself after you allow "Display over other apps".
 - **Focus durations** scroll sideways on narrow phones, so every option can be tapped.
 
+## v1.4.3
+
+- YouTube Shorts, Facebook Reels and Snapchat Spotlight now count by reading which video is fully on screen, so a swipe to the next video counts even when the app's scroll events carry no position or distance. Instagram keeps its existing logic.
+- Opening a player, looping, 2x speed, pausing, comments, captions, partial swipes and the feed never count.
+- Unit tests for each platform's counting rules run on every CI build. Debuggable builds log counting decisions (numbers only, never screen text) under the `BrainWiseReels` logcat tag.
+
 ## v1.4.2
 
 - Release builds are now signed with one permanent key (see `signing/README.md`). This is the last version that needs an uninstall first; every later update installs over it and keeps your data.

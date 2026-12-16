@@ -38,18 +38,18 @@ jobs:
           printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
           echo "available=true" >> "$GITHUB_OUTPUT"
 
-      - name: Build debug APK
+      - name: Run tests and build debug APK
         if: steps.ks.outputs.available != 'true'
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: gradle testDebugUnitTest assembleDebug --no-daemon --stacktrace
 
-      - name: Build signed release APK and AAB
+      - name: Run tests and build signed release APK and AAB
         if: steps.ks.outputs.available == 'true'
         env:
           BW_KEYSTORE: ${{ runner.temp }}/release.p12
           BW_STORE_PASS: ${{ secrets.BW_STORE_PASS }}
           BW_KEY_ALIAS: ${{ secrets.BW_KEY_ALIAS }}
           BW_KEY_PASS: ${{ secrets.BW_KEY_PASS }}
-        run: gradle assembleDebug assembleRelease bundleRelease --no-daemon --stacktrace
+        run: gradle testDebugUnitTest assembleDebug assembleRelease bundleRelease --no-daemon --stacktrace
 
       # Fails the build if the release APK or AAB is signed by anything other than the
       # permanent key, so a key change can never ship by accident.
