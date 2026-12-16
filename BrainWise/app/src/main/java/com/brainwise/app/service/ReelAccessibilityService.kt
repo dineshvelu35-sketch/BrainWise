@@ -40,6 +40,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 object PlatformDetector {
     /**
@@ -83,12 +84,14 @@ object Haptics {
 }
 
 class ReelAccessibilityService : AccessibilityService() {
+    private companion object { const val UNSET = -1 } // AccessibilityRecord's "not set" value
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     @Volatile private var settings = AppSettings()
     private var cachedDate = ""
     private var todayTotal = 0
     private var inReels = false
     private var lastIndex = -1
+    private var swipeAcc = 0
     private var leftAt = 0L
     private var lastCountAt = 0L
     private var lastBlockAt = 0L
@@ -128,12 +131,13 @@ class ReelAccessibilityService : AccessibilityService() {
         // Tell the floating bubble which app is in front (instantly hides it on the home screen).
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) Foreground.report(this, e.packageName?.toString())
         if (handleFocus()) return
-        // Decide from the app actually in front, not from whichever window sent the event.
-        // The status bar, keyboard, notifications and BrainWise's own counter overlay send
-        // events too; treating those as "left reels" made each return count as a new reel,
-        // so the count climbed by itself with no scrolling at all.
+
+        // Only the app actually in front matters, and only its own events. BrainWise's floating
+        // counter and bubble, the status bar, notifications and the keyboard all send events too;
+        // they are ignored here so they can never end a session, start one, or add a count.
         val root = rootInActiveWindow ?: return
         val pkg = root.packageName?.toString() ?: return
+        if (e.packageName?.toString() != pkg) return
         if (pkg == packageName) { leaveReels(); return }
         val platform = Platform.fromPkg(pkg)
         if (platform == null) { leaveReels(); return }
@@ -148,39 +152,69 @@ class ReelAccessibilityService : AccessibilityService() {
         if (!inReels) {
             inReels = true
             showOverlay()
-            // A brief flicker out of the player (a dialog, the screen tree refreshing) is not
-            // a new reel: only count re-entry after being away for a few seconds.
-            if (SystemClock.elapsedRealtime() - leftAt > 3000) {
-                lastIndex = -1
-                registerReel(platform)
-            }
-        } else if (e.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && movedToNextReel(e, root)) {
+            // Opening the player is not a transition, so it never counts. A brief flicker out of
+            // the player (a dialog, the screen refreshing) keeps the session's swipe tracking.
+            if (SystemClock.elapsedRealtime() - leftAt > 3000) resetSwipeTracking()
+            return
+        }
+        if (e.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && confirmedNextReel(e, root)) {
             registerReel(platform)
         }
     }
 
+    private fun resetSwipeTracking() {
+        lastIndex = -1
+        swipeAcc = 0
+    }
+
     /**
-     * One count per reel, not per scroll event. A single swipe (and any scrolling of comments,
-     * captions or small carousels) sends many scroll events; only the full-screen pager moving
-     * to a different item counts.
+     * True only for a confirmed move from one full-screen video to another.
+     *
+     * The scroll must come from the full-screen pager itself, so comments, captions, small
+     * carousels and the feed never qualify. Looping, pausing, 2x speed and doing nothing send
+     * no pager scroll at all. Then an exact signal must confirm a new item:
+     *  - Android 9+: the pager has travelled (net) most of one screen height. A half swipe
+     *    that snaps back nets to zero and does not count.
+     *  - Or the pager settles (one item fully on screen) on a different item index.
+     * Whichever fires first updates the other, so one swipe counts once. With neither signal
+     * available the event is uncertain and never counts.
      */
-    private fun movedToNextReel(e: AccessibilityEvent, root: AccessibilityNodeInfo): Boolean {
-        val src = try { e.source } catch (_: Exception) { null }
-        if (src != null) {
-            val win = Rect().also { root.getBoundsInScreen(it) }
-            val r = Rect().also { src.getBoundsInScreen(it) }
-            if (!PlatformDetector.fillsWindow(r, win)) return false
+    private fun confirmedNextReel(e: AccessibilityEvent, root: AccessibilityNodeInfo): Boolean {
+        val src = try { e.source } catch (_: Exception) { null } ?: return false
+        val win = Rect().also { root.getBoundsInScreen(it) }
+        val r = Rect().also { src.getBoundsInScreen(it) }
+        if (!PlatformDetector.fillsWindow(r, win)) return false
+
+        val from = e.fromIndex
+        val to = e.toIndex
+        val haveIdx = from >= 0 && to >= 0
+
+        var dy = 0
+        if (Build.VERSION.SDK_INT >= 28) {
+            dy = e.scrollDeltaY
+            if (dy == UNSET) dy = 0
+            swipeAcc += dy
         }
-        val idx = e.fromIndex
-        if (idx >= 0) {
-            // The pager reports which item is first on screen; it only changes when a new reel arrives.
-            if (lastIndex == -1) { lastIndex = idx; return false } // the reel counted on entry
-            if (idx == lastIndex) return false
-            lastIndex = idx
+        if (dy != 0 && abs(swipeAcc) >= r.height() * 0.8f) {
+            swipeAcc = 0
+            // Point the index tracker at the destination so the settle event of this same
+            // swipe is not counted a second time.
+            if (haveIdx) lastIndex = if (dy > 0) to else from
             return true
         }
-        // App doesn't report item positions: at most one count per 1.5 s of swiping.
-        return SystemClock.elapsedRealtime() - lastCountAt >= 1500
+
+        if (!haveIdx) return false
+        if (lastIndex == -1) {
+            // First pager event of the session: remember where we start, count nothing.
+            lastIndex = from
+            return false
+        }
+        if (from == to && from != lastIndex) {
+            lastIndex = from
+            swipeAcc = 0
+            return true
+        }
+        return false
     }
 
 
