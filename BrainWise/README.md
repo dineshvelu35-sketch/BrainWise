@@ -70,6 +70,11 @@ platform stops counting, adjust its `keys` list there.
 - **Usage bubble switch:** turns on by itself after you allow "Display over other apps".
 - **Focus durations** scroll sideways on narrow phones, so every option can be tapped.
 
+## v1.4.2
+
+- Release builds are now signed with one permanent key (see `signing/README.md`). This is the last version that needs an uninstall first; every later update installs over it and keeps your data.
+- CI also builds a signed `.aab` for Google Play and fails if any release is signed with a different key.
+
 ## v1.4.1
 
 - Mascot is now the final artwork image (one per theme) everywhere: launcher icon, splash screen, Home, Theme picker, About, floating bubble, Focus overlay and notifications. The hand-drawn version is gone.

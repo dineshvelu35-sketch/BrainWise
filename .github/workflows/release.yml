@@ -1,7 +1,8 @@
 name: Publish release from CI artifact
 
-# Manual only. Takes the APK a previous "Build APK" run already produced (no rebuild),
-# reports its signing certificate next to the previous version's, and publishes it.
+# Manual only. Takes the APK/AAB a previous "Build APK" run already produced (no rebuild),
+# checks it is signed with the permanent release key, compares it with the previous
+# version's certificate, and publishes it.
 on:
   workflow_dispatch:
     inputs:
@@ -12,7 +13,7 @@ on:
         description: "Build APK run of the previous version (for the signing check)"
         required: false
       tag:
-        description: "Release tag, e.g. v1.4.0"
+        description: "Release tag, e.g. v1.4.2"
         required: true
       target:
         description: "Commit the tag points at"
@@ -28,6 +29,10 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: BrainWise/signing
+
       - uses: actions/download-artifact@v4
         with:
           name: BrainWise-apk
@@ -45,27 +50,47 @@ jobs:
           path: old
 
       - name: Inspect APKs
+        id: inspect
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          find new old -name "*.apk" 2>/dev/null | sort
+          EXPECTED=$(tr -d ' :\r\n' < BrainWise/signing/release-cert-sha256.txt | tr 'A-F' 'a-f')
           NEW=$(find new -name "*release*.apk" | head -1)
+          AAB=$(find new -name "*release*.aab" | head -1)
           test -n "$NEW"
           echo "== new: $NEW"
           "$BT/aapt2" dump badging "$NEW" | head -1
-          "$BT/apksigner" verify --print-certs "$NEW" | grep -i "SHA-256"
+          NEW_SHA=$("$BT/apksigner" verify --print-certs "$NEW" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          echo "new cert:      $NEW_SHA"
+          echo "expected cert: $EXPECTED"
+          if [ "$NEW_SHA" != "$EXPECTED" ]; then
+            echo "::error::APK is not signed with the permanent release key. Not publishing."
+            exit 1
+          fi
+          cp "$NEW" "BrainWise-${{ inputs.tag }}.apk"
+          if [ -n "$AAB" ]; then cp "$AAB" "BrainWise-${{ inputs.tag }}.aab"; fi
+          SAME=unknown
           OLD=$(find old -name "*release*.apk" 2>/dev/null | head -1)
           if [ -n "$OLD" ]; then
             echo "== previous: $OLD"
             "$BT/aapt2" dump badging "$OLD" | head -1
-            "$BT/apksigner" verify --print-certs "$OLD" | grep -i "SHA-256"
+            OLD_SHA=$("$BT/apksigner" verify --print-certs "$OLD" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+            echo "previous cert: $OLD_SHA"
+            if [ "$OLD_SHA" = "$NEW_SHA" ]; then SAME=yes; else SAME=no; fi
           fi
-          cp "$NEW" "BrainWise-${{ inputs.tag }}.apk"
+          echo "same=$SAME" >> "$GITHUB_OUTPUT"
 
       - name: Publish release
         run: |
-          gh release create "${{ inputs.tag }}" "BrainWise-${{ inputs.tag }}.apk" \
+          if [ "${{ steps.inspect.outputs.same }}" = "yes" ]; then
+            NOTE="Installs over the previous version and keeps your stats and settings."
+          else
+            NOTE="One-time step: earlier builds used temporary signing keys, so uninstall any older BrainWise before installing this one (this clears its local stats and settings). From this release on, every update is signed with the same permanent key and installs over the previous version, keeping your data."
+          fi
+          ASSETS="BrainWise-${{ inputs.tag }}.apk"
+          if [ -f "BrainWise-${{ inputs.tag }}.aab" ]; then ASSETS="$ASSETS BrainWise-${{ inputs.tag }}.aab"; fi
+          gh release create "${{ inputs.tag }}" $ASSETS \
             --repo "$GITHUB_REPOSITORY" --target "${{ inputs.target }}" \
             --title "BrainWise ${{ inputs.tag }}" \
-            --notes "New mascot across launcher, splash and in-app; Quick Setup wording; Scrolls Count; plain-text brain state; blocked-apps search with selected-first sorting.
+            --notes "Signed with the permanent BrainWise release key (certificate SHA-256 in BrainWise/signing/release-cert-sha256.txt). The .aab is for Google Play.
 
-          Install note: this APK is signed with a different key than earlier builds, so Android will not install it over an existing BrainWise. Uninstall the old version first (this clears its local stats and settings)."
+          $NOTE"
