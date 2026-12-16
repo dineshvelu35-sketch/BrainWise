@@ -1,15 +1,16 @@
 package com.brainwise.app.data
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import androidx.core.graphics.ColorUtils
+import com.brainwise.app.R
 
 /**
  * One fixed colour theme. All colours are plain ARGB ints so Compose, the accessibility
@@ -22,7 +23,7 @@ import androidx.core.graphics.ColorUtils
  * accent              = the theme's "primary accent" from the design brief.
  * secondary           = secondary accent (charts, progress bars, info text on dark themes).
  * highlight           = soft highlight colour (selection tints, chips).
- * brain*              = mascot colours, so the lazy brain keeps one identity in every theme.
+ * brain*              = mascot colours, used for accents that sit next to the mascot.
  * ring / alert        = Home progress ring and over-limit colours.
  */
 class Palette(
@@ -105,100 +106,37 @@ object Palettes {
 }
 
 /**
- * The BrainWise mascot: natural folds, raised brows, bright wide-open eyes, rosy cheeks, a
- * cheerful open smile and a small "z" flourish at the top right. Shape and proportions never
- * change; only the three brain colours come from the palette. A detail-coloured outline keeps
- * it readable on any background and at small sizes.
+ * The BrainWise mascot artwork, one image per theme (res/drawable-nodpi/mascot_*.webp),
+ * scaled to fit and centred in whatever bounds it is given.
  */
-class BrainLogoDrawable(private val p: Palette) : Drawable() {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+class BrainLogoDrawable(ctx: Context, p: Palette) : Drawable() {
+    private val bmp: Bitmap = cache.getOrPut(p.id) {
+        BitmapFactory.decodeResource(ctx.applicationContext.resources, resFor(p.id))
+    }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val dst = RectF()
 
     override fun draw(c: Canvas) {
         val s = minOf(bounds.width(), bounds.height()).toFloat()
         if (s <= 0f) return
-        val ox = bounds.left + (bounds.width() - s) / 2
-        val oy = bounds.top + (bounds.height() - s) / 2
-        fun x(v: Float) = ox + v * s
-        fun y(v: Float) = oy + v * s
-        val lobes = arrayOf(
-            floatArrayOf(.35f, .40f, .25f), floatArrayOf(.65f, .40f, .25f), floatArrayOf(.50f, .60f, .28f),
-            floatArrayOf(.30f, .58f, .18f), floatArrayOf(.70f, .58f, .18f),
-        )
-        val line = .028f * s
-
-        // Stem (accent-coloured on dark themes so it never disappears into the background)
-        paint.style = Paint.Style.FILL
-        paint.color = if (p.dark) p.secondary else p.brainDetail
-        c.drawRoundRect(RectF(x(.44f), y(.78f), x(.56f), y(.93f)), .04f * s, .04f * s, paint)
-
-        // Outline: the same lobes, slightly larger, in the detail colour; the fill covers the inside.
-        paint.color = if (p.dark) p.secondary else p.brainDetail
-        for (l in lobes) c.drawCircle(x(l[0]), y(l[1]), l[2] * s + line, paint)
-        paint.color = p.brain
-        for (l in lobes) c.drawCircle(x(l[0]), y(l[1]), l[2] * s, paint)
-
-        // Rosy cheeks
-        paint.style = Paint.Style.FILL
-        paint.color = p.brainGlow
-        paint.alpha = 150
-        c.drawCircle(x(.24f), y(.67f), .05f * s, paint)
-        c.drawCircle(x(.76f), y(.67f), .05f * s, paint)
-        paint.alpha = 255
-
-        // Fold lines across the top of the scalp
-        paint.style = Paint.Style.STROKE
-        paint.strokeCap = Paint.Cap.ROUND
-        paint.strokeWidth = line
-        paint.color = p.brainDetail
-        c.drawArc(RectF(x(.22f), y(.18f), x(.46f), y(.40f)), 200f, 160f, false, paint)
-        c.drawArc(RectF(x(.54f), y(.18f), x(.78f), y(.40f)), 180f, 160f, false, paint)
-        c.drawLine(x(.5f), y(.16f), x(.5f), y(.36f), paint)
-
-        // Side folds: a gentle crease down each temple, so the dome reads as a wrinkled
-        // brain all the way round, not just on top.
-        paint.strokeWidth = line * 0.8f
-        val foldL = Path().apply { moveTo(x(.315f), y(.33f)); quadTo(x(.265f), y(.435f), x(.315f), y(.54f)) }
-        val foldR = Path().apply { moveTo(x(.685f), y(.33f)); quadTo(x(.735f), y(.435f), x(.685f), y(.54f)) }
-        c.drawPath(foldL, paint)
-        c.drawPath(foldR, paint)
-
-        // Brows: a quick confident arch, not a hooded lid
-        paint.strokeWidth = line * 0.85f
-        c.drawArc(RectF(x(.30f), y(.43f), x(.46f), y(.49f)), 200f, 140f, false, paint)
-        c.drawArc(RectF(x(.54f), y(.43f), x(.70f), y(.49f)), 180f, 140f, false, paint)
-
-        // Bright, wide-open eyes: white eyeball, dark outline, big pupil, a sparkle of light
-        for (cx in floatArrayOf(.38f, .62f)) {
-            paint.style = Paint.Style.FILL
-            paint.color = Color.WHITE
-            c.drawCircle(x(cx), y(.58f), .082f * s, paint)
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = line * 0.6f
-            paint.color = p.brainDetail
-            c.drawCircle(x(cx), y(.58f), .082f * s, paint)
-            paint.style = Paint.Style.FILL
-            paint.color = 0xFF1B1B1B.toInt()
-            c.drawCircle(x(cx), y(.59f), .034f * s, paint)
-            paint.color = Color.WHITE
-            c.drawCircle(x(cx - .02f), y(.575f), .013f * s, paint)
-        }
-
-        // Cheerful open smile
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = line * 1.1f
-        paint.color = p.brainDetail
-        c.drawArc(RectF(x(.40f), y(.655f), x(.62f), y(.775f)), 15f, 150f, false, paint)
-
-        // Little "z": the one wink at its old sleepy self
-        paint.style = Paint.Style.FILL
-        paint.color = if (p.dark) p.brainGlow else p.brainDetail
-        paint.typeface = Typeface.DEFAULT_BOLD
-        paint.textSize = .14f * s
-        c.drawText("z", x(.82f), y(.17f), paint)
+        val l = bounds.left + (bounds.width() - s) / 2
+        val t = bounds.top + (bounds.height() - s) / 2
+        dst.set(l, t, l + s, t + s)
+        c.drawBitmap(bmp, null, dst, paint)
     }
 
-    override fun setAlpha(alpha: Int) {}
-    override fun setColorFilter(colorFilter: ColorFilter?) {}
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(colorFilter: ColorFilter?) { paint.colorFilter = colorFilter }
     @Suppress("OVERRIDE_DEPRECATION")
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+
+    companion object {
+        private val cache = HashMap<Int, Bitmap>()
+        fun resFor(id: Int): Int = when (id) {
+            1 -> R.drawable.mascot_pink
+            2 -> R.drawable.mascot_red
+            3 -> R.drawable.mascot_beige
+            else -> R.drawable.mascot_cream
+        }
+    }
 }

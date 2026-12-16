@@ -1,10 +1,10 @@
 <resources>
     <!-- Launcher icon backgrounds, one per theme (the icon switches with the theme). -->
-    <color name="icon_bg_cream">#F5EEDC</color>
-    <color name="icon_bg_pink">#FFFFFF</color>
-    <color name="icon_bg_red">#0D0D0D</color>
-    <color name="icon_bg_beige">#121212</color>
-    <color name="ic_launcher_background">#F5EEDC</color>
+    <color name="icon_bg_cream">#FBF3DE</color>
+    <color name="icon_bg_pink">#F9E1EF</color>
+    <color name="icon_bg_red">#171419</color>
+    <color name="icon_bg_beige">#231F1E</color>
+    <color name="ic_launcher_background">#FBF3DE</color>
     <!-- First-frame window colour. The real theme colour is applied as soon as the saved theme loads. -->
     <color name="window_bg">#F5EEDC</color>
 </resources>

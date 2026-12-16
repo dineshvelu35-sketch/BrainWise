@@ -185,7 +185,7 @@ class ReelAccessibilityService : AccessibilityService() {
             setPadding((32 * d).toInt(), (32 * d).toInt(), (32 * d).toInt(), (32 * d).toInt())
             isClickable = true // swallow every touch so the blocked app underneath cannot be used
             addView(ImageView(svc).apply {
-                setImageDrawable(BrainLogoDrawable(p))
+                setImageDrawable(BrainLogoDrawable(svc, p))
                 layoutParams = LinearLayout.LayoutParams((150 * d).toInt(), (150 * d).toInt())
             })
             addView(tv("Your focus matters more than this scroll.", 22f, p.text, true))

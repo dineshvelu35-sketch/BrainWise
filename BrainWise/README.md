@@ -70,6 +70,11 @@ platform stops counting, adjust its `keys` list there.
 - **Usage bubble switch:** turns on by itself after you allow "Display over other apps".
 - **Focus durations** scroll sideways on narrow phones, so every option can be tapped.
 
+## v1.4.1
+
+- Mascot is now the final artwork image (one per theme) everywhere: launcher icon, splash screen, Home, Theme picker, About, floating bubble, Focus overlay and notifications. The hand-drawn version is gone.
+- Launcher icon backgrounds match the artwork tiles.
+
 ## v1.4.0
 
 - **New mascot:** brighter, wide-open eyes with a sparkle, raised brows, rosy cheeks and a fuller
