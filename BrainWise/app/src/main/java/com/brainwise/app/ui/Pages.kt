@@ -27,26 +27,32 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.animateItemPlacement
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -115,22 +121,22 @@ fun PermissionsCard(always: Boolean = false) {
     val notif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val rows = remember(tick) {
         listOf(
-            PermRow("Accessibility service", "Lets BrainWise see which app and window is on screen, to count reels and enforce Focus Mode.", isServiceEnabled(ctx)) { openAccessibilitySettings(ctx) },
-            PermRow("Usage access", "Gives exact time spent in each app for the bubble and daily total.", UsageCalc.hasAccess(ctx)) {
+            PermRow("Accessibility service", "Sees which app is open, to count reels and run Focus Mode.", isServiceEnabled(ctx)) { openAccessibilitySettings(ctx) },
+            PermRow("Usage access", "Real per-app time for the bubble and daily total.", UsageCalc.hasAccess(ctx)) {
                 ctx.startActivity(Intent(AndroidSettings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             },
             PermRow("Display over other apps", "Needed for the floating usage bubble.", canOverlay(ctx)) { openOverlaySettings(ctx) },
             PermRow(
-                "Notifications", "For the evening summary and the bubble's status notification.",
+                "Notifications", "For the evening summary and bubble status.",
                 Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
             ) { if (Build.VERSION.SDK_INT >= 33) notif.launch(Manifest.permission.POST_NOTIFICATIONS) },
         )
     }
     if (!always && rows.all { it.ok }) return
     BWCard {
-        Text("Set up BrainWise", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("Quick Setup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(
-            "Everything stays on your phone. These permissions are only used for the features described.",
+            "Everything stays on your phone. Used only for what's described below.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
         )
@@ -142,7 +148,7 @@ fun PermissionsCard(always: Boolean = false) {
                 }
                 Spacer(Modifier.width(8.dp))
                 if (r.ok) Icon(Icons.Filled.CheckCircle, "Granted", tint = LocalExtras.current.successText)
-                else Button(onClick = r.act, modifier = Modifier.heightIn(min = 48.dp)) { Text("Grant") }
+                else Button(onClick = r.act, modifier = Modifier.heightIn(min = 48.dp)) { Text("Enable") }
             }
         }
     }
@@ -166,7 +172,7 @@ fun ThemePage(s: AppSettings, onPick: (Int) -> Unit, onBack: () -> Unit, pad: Pa
         }
         item {
             Text(
-                "Each theme always looks exactly the same, whatever your phone's display settings. Your choice is saved and used on every screen, the floating bubble, the counter and the Focus screen. Your home-screen icon switches to match when you leave BrainWise.",
+                "Looks the same everywhere in the app, whatever your phone's display settings. Your home-screen icon switches to match when you leave BrainWise.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -228,6 +234,13 @@ private fun loadApps(ctx: Context): List<AppItem> {
 fun AppsPage(s: AppSettings, onSet: (Set<String>) -> Unit, onBack: () -> Unit, pad: PaddingValues) {
     val ctx = LocalContext.current
     val apps by produceState(emptyList<AppItem>()) { value = withContext(Dispatchers.IO) { loadApps(ctx) } }
+    var query by remember { mutableStateOf("") }
+    // Selected apps first (so a tap visibly promotes/demotes the row), alphabetical within each group.
+    val shown = remember(apps, s.blocked, query) {
+        val q = query.trim().lowercase()
+        apps.filter { q.isEmpty() || it.label.lowercase().contains(q) }
+            .sortedWith(compareByDescending<AppItem> { it.pkg in s.blocked }.thenBy { it.label.lowercase() })
+    }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(20.dp, pad.calculateTopPadding() + 12.dp, 20.dp, pad.calculateBottomPadding() + 24.dp),
@@ -236,13 +249,25 @@ fun AppsPage(s: AppSettings, onSet: (Set<String>) -> Unit, onBack: () -> Unit, p
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-                Text("Blocked apps", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Blocked apps", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("${s.blocked.size} selected", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
         item {
             Text(
-                "Apps ticked here are blocked while Focus Mode runs. Phone, emergency calling, Settings, system UI and your home launcher can never be blocked.",
+                "Blocked while Focus Mode runs. Phone, emergency calling, Settings and your home launcher are never blocked.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        item {
+            OutlinedTextField(
+                value = query, onValueChange = { query = it }, singleLine = true,
+                placeholder = { Text("Search apps") },
+                leadingIcon = { Icon(Icons.Filled.Search, null) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, "Clear search") }
+                },
+                modifier = Modifier.fillMaxWidth(),
             )
         }
         item {
@@ -252,10 +277,16 @@ fun AppsPage(s: AppSettings, onSet: (Set<String>) -> Unit, onBack: () -> Unit, p
                 OutlinedButton(onClick = { onSet(emptySet()) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Clear") }
             }
         }
-        items(apps, key = { it.pkg }) { a ->
+        if (apps.isNotEmpty() && shown.isEmpty()) item {
+            Text(
+                "No apps match \"$query\".", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 24.dp),
+            )
+        }
+        items(shown, key = { it.pkg }) { a ->
             val on = a.pkg in s.blocked
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                Modifier.fillMaxWidth().heightIn(min = 52.dp).animateItemPlacement()
                     .clickable { onSet(if (on) s.blocked - a.pkg else s.blocked + a.pkg) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {

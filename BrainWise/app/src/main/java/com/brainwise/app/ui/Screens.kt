@@ -139,13 +139,11 @@ fun HomeScreen(sum: Summary?, s: AppSettings, serviceOn: Boolean, onEnable: () -
                         }
                         Spacer(Modifier.height(12.dp))
                         Text("${sum.today} / ${s.dailyLimit}", fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = ex.onHero)
-                        Text("short videos today", color = ex.onHero.copy(alpha = 0.85f))
+                        Text("Scrolls Count", color = ex.onHero.copy(alpha = 0.85f))
                         Spacer(Modifier.height(12.dp))
-                        Surface(shape = RoundedCornerShape(50), color = ex.onHero) {
-                            Text(st.title, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = ex.heroB, fontWeight = FontWeight.Bold)
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Text(st.blurb, color = ex.onHero, textAlign = TextAlign.Center)
+                        Text(st.title, color = ex.onHero, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(4.dp))
+                        Text(st.blurb, color = ex.onHero.copy(alpha = 0.9f), textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -210,7 +208,7 @@ fun StatsScreen(sum: Summary?, s: AppSettings, pad: PaddingValues) {
         if (sum == null) {
             item { ShimmerBox(Modifier.fillMaxWidth().height(260.dp)) }
         } else if (sum.totalReels == 0) {
-            item { BWCard { Title("No data yet"); Muted("Your charts will show up after BrainWise counts your first short videos.") } }
+            item { BWCard { Title("No data yet"); Muted("Your charts will show up after BrainWise counts your first scrolls.") } }
         } else {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -342,7 +340,7 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings, serviceOn: Boolean, onOpen
         item {
             BWCard {
                 Title("Floating bubble")
-                SwitchRow("Usage bubble", "Live time for the app you're using and today's total, over other apps. Hidden on your home screen. Tap to open BrainWise, double-tap to hide, drag to move, long-press to hide for 10 minutes.", s.bubble) { on ->
+                SwitchRow("Usage bubble", "Live time for the current app and today's total. Tap to open, double-tap to hide, drag to move, long-press to hide for 10 min.", s.bubble) { on ->
                     if (on && !canOverlay(ctx)) { wantBubble = true; openOverlaySettings(ctx) } else vm.setBubble(on)
                 }
                 if (s.bubble && s.bubbleHidden) {
@@ -362,7 +360,7 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings, serviceOn: Boolean, onOpen
         item {
             BWCard {
                 Title("Daily limit")
-                Text("${lim.toInt()} short videos per day", fontWeight = FontWeight.SemiBold)
+                Text("${lim.toInt()} scrolls per day", fontWeight = FontWeight.SemiBold)
                 Slider(
                     value = lim, onValueChange = { lim = it }, onValueChangeFinished = { vm.setLimit(lim.toInt()) },
                     valueRange = 10f..200f, steps = 18,
@@ -384,7 +382,7 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings, serviceOn: Boolean, onOpen
             BWCard {
                 Title("Tracking service")
                 Text(if (serviceOn) "Running" else "Not enabled", color = if (serviceOn) ex.successText else ex.dangerText, fontWeight = FontWeight.Bold)
-                Muted("On Android 13+ you may need App info > menu > \"Allow restricted settings\" before the switch can be turned on.", Modifier.padding(vertical = 8.dp))
+                Muted("On Android 13+, you may need App info > menu > \"Allow restricted settings\" first.", Modifier.padding(vertical = 8.dp))
                 OutlinedButton(onClick = onOpenA11y, modifier = Modifier.heightIn(min = 48.dp)) { Text("Open accessibility settings") }
             }
         }
@@ -404,8 +402,12 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings, serviceOn: Boolean, onOpen
         }
         item {
             BWCard {
-                Title("About")
-                Muted("BrainWise works fully offline. No ads, no account, no analytics. Counts live only in this app on your phone.")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BrainLogo(40.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Title("About")
+                }
+                Muted("Fully offline. No ads, no account, no analytics. Counts live only on this phone.")
             }
         }
     }

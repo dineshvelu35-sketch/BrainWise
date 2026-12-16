@@ -103,11 +103,11 @@ fun FocusScreen(vm: MainViewModel, s: AppSettings, sum: Summary?, pad: PaddingVa
             }
         }
         if (!serviceOn) item {
-            BWCard { Text("Turn on the BrainWise accessibility service (Settings > Set up BrainWise) or Focus Mode cannot block anything.", color = ex.warningText, fontWeight = FontWeight.SemiBold) }
+            BWCard { Text("Turn on the accessibility service (Settings > Quick Setup) or Focus Mode can't block anything.", color = ex.warningText, fontWeight = FontWeight.SemiBold) }
         }
         item {
             Text(
-                "How strict is it? While a session runs, BrainWise covers any blocked app it can see, including floating windows, split-screen and picture-in-picture. Android does not let a normal app stop you from disabling the service, force-stopping or uninstalling BrainWise, so this is a strong nudge, not a device lock.",
+                "While a session runs, BrainWise covers any blocked app it can see — including floating, split-screen and picture-in-picture windows. It can't stop you from disabling the service or uninstalling the app, so this is a strong nudge, not a device lock.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
