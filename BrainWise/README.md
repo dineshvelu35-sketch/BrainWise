@@ -51,7 +51,7 @@ platform stops counting, adjust its `keys` list there.
   The cover steps aside while BrainWise itself is in front so you can end the session.
 - **Not possible without Device Owner/Lock Task mode**: stopping a user from disabling the service, force-stopping or uninstalling
   BrainWise. A Device Owner mode is not included.
-- Permissions: Accessibility, Usage access, Display over other apps, Notifications (Settings > Set up BrainWise).
+- Permissions: Accessibility, Usage access, Display over other apps, Notifications (Settings > Quick Setup).
 
 ## v1.2.0 — themes and bubble update
 
@@ -69,6 +69,24 @@ platform stops counting, adjust its `keys` list there.
 - **Themed everywhere:** the Home progress ring, streak chip, chart, reel counter (⚠️ near the limit, ⛔ over it), bubble, block screen, splash and logo all use the chosen theme's colours.
 - **Usage bubble switch:** turns on by itself after you allow "Display over other apps".
 - **Focus durations** scroll sideways on narrow phones, so every option can be tapped.
+
+## v1.4.0
+
+- **New mascot:** brighter, wide-open eyes with a sparkle, raised brows, rosy cheeks and a fuller
+  smile, in place of the old half-closed "sleepy" face. Same brain silhouette and the same small
+  "z", so the icon stays recognizable. Drawn the same way as before — a themed `BrainLogoDrawable`
+  for in-app use (header, dashboard hero, bubble, Focus block screen, About) plus four matching
+  vector drawables for the launcher icon / splash screen / notification icon — so every surface
+  updates together and there's nothing left over to clean up.
+- **Shorter copy:** "Set up BrainWise" is now "Quick Setup", permission "Grant" buttons now say
+  "Enable", and several explanatory blurbs were trimmed. Privacy and warning text (the
+  accessibility-service disclosure, the "not a device lock" notice) is unchanged.
+- **"Scrolls Count":** the Home hero and related copy on Stats/Settings now say "scrolls"
+  instead of "short videos". Tracking and the brain-state calculation are unchanged.
+- **Plainer brain-state text:** "Fresh mind" and the other states on Home are now plain,
+  theme-coloured text instead of a pill-shaped button.
+- **Blocked apps:** selected apps float to the top (alphabetical within each group) as you tap
+  them, with a search box and a "selected" count. Selections still persist as before.
 
 ## v1.3.1
 

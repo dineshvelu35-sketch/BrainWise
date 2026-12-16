@@ -28,7 +28,7 @@ class DailySummaryWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
 
         val total = app.db.dao().totalForDay(Dates.today())
         val text = when {
-            total == 0 -> "No short videos counted today. Great focus!"
+            total == 0 -> "No scrolls counted today. Great focus!"
             total <= s.dailyLimit -> "$total today, within your limit of ${s.dailyLimit}. Nice work!"
             else -> "$total today, over your limit of ${s.dailyLimit}. Tomorrow is a fresh start."
         }

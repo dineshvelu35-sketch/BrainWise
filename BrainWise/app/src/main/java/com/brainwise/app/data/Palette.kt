@@ -4,6 +4,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -104,9 +105,10 @@ object Palettes {
 }
 
 /**
- * The "lazy brain" mascot: folded brain, heavy half-closed eyelids, small smile, sleepy "z".
- * Shape and proportions never change; only the three brain colours come from the palette.
- * A detail-coloured outline keeps it readable on any background and at small sizes.
+ * The BrainWise mascot: natural folds, raised brows, bright wide-open eyes, rosy cheeks, a
+ * cheerful open smile and a small "z" flourish at the top right. Shape and proportions never
+ * change; only the three brain colours come from the palette. A detail-coloured outline keeps
+ * it readable on any background and at small sizes.
  */
 class BrainLogoDrawable(private val p: Palette) : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -135,11 +137,15 @@ class BrainLogoDrawable(private val p: Palette) : Drawable() {
         paint.color = p.brain
         for (l in lobes) c.drawCircle(x(l[0]), y(l[1]), l[2] * s, paint)
 
-        // Soft highlight
+        // Rosy cheeks
+        paint.style = Paint.Style.FILL
         paint.color = p.brainGlow
-        c.drawCircle(x(.30f), y(.27f), .075f * s, paint)
+        paint.alpha = 150
+        c.drawCircle(x(.24f), y(.67f), .05f * s, paint)
+        c.drawCircle(x(.76f), y(.67f), .05f * s, paint)
+        paint.alpha = 255
 
-        // Folds
+        // Fold lines across the top of the scalp
         paint.style = Paint.Style.STROKE
         paint.strokeCap = Paint.Cap.ROUND
         paint.strokeWidth = line
@@ -148,29 +154,42 @@ class BrainLogoDrawable(private val p: Palette) : Drawable() {
         c.drawArc(RectF(x(.54f), y(.18f), x(.78f), y(.40f)), 180f, 160f, false, paint)
         c.drawLine(x(.5f), y(.16f), x(.5f), y(.36f), paint)
 
-        // Sleepy eyes: white eyeball, pupil, heavy eyelid over the top half.
+        // Side folds: a gentle crease down each temple, so the dome reads as a wrinkled
+        // brain all the way round, not just on top.
+        paint.strokeWidth = line * 0.8f
+        val foldL = Path().apply { moveTo(x(.315f), y(.33f)); quadTo(x(.265f), y(.435f), x(.315f), y(.54f)) }
+        val foldR = Path().apply { moveTo(x(.685f), y(.33f)); quadTo(x(.735f), y(.435f), x(.685f), y(.54f)) }
+        c.drawPath(foldL, paint)
+        c.drawPath(foldR, paint)
+
+        // Brows: a quick confident arch, not a hooded lid
+        paint.strokeWidth = line * 0.85f
+        c.drawArc(RectF(x(.30f), y(.43f), x(.46f), y(.49f)), 200f, 140f, false, paint)
+        c.drawArc(RectF(x(.54f), y(.43f), x(.70f), y(.49f)), 180f, 140f, false, paint)
+
+        // Bright, wide-open eyes: white eyeball, dark outline, big pupil, a sparkle of light
         for (cx in floatArrayOf(.38f, .62f)) {
             paint.style = Paint.Style.FILL
             paint.color = Color.WHITE
-            c.drawCircle(x(cx), y(.58f), .078f * s, paint)
+            c.drawCircle(x(cx), y(.58f), .082f * s, paint)
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = line * 0.6f
             paint.color = p.brainDetail
-            c.drawCircle(x(cx), y(.58f), .078f * s, paint)
+            c.drawCircle(x(cx), y(.58f), .082f * s, paint)
             paint.style = Paint.Style.FILL
             paint.color = 0xFF1B1B1B.toInt()
-            c.drawCircle(x(cx), y(.60f), .03f * s, paint)
-            paint.color = p.brainDetail
-            c.drawArc(RectF(x(cx - .085f), y(.495f), x(cx + .085f), y(.665f)), 180f, 180f, true, paint)
+            c.drawCircle(x(cx), y(.59f), .034f * s, paint)
+            paint.color = Color.WHITE
+            c.drawCircle(x(cx - .02f), y(.575f), .013f * s, paint)
         }
 
-        // Small smile
+        // Cheerful open smile
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = line
+        paint.strokeWidth = line * 1.1f
         paint.color = p.brainDetail
-        c.drawArc(RectF(x(.44f), y(.68f), x(.58f), y(.76f)), 20f, 140f, false, paint)
+        c.drawArc(RectF(x(.40f), y(.655f), x(.62f), y(.775f)), 15f, 150f, false, paint)
 
-        // Sleepy "z"
+        // Little "z": the one wink at its old sleepy self
         paint.style = Paint.Style.FILL
         paint.color = if (p.dark) p.brainGlow else p.brainDetail
         paint.typeface = Typeface.DEFAULT_BOLD
