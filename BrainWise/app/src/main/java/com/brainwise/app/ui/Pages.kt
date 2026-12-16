@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.animateItemPlacement
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -286,7 +285,7 @@ fun AppsPage(s: AppSettings, onSet: (Set<String>) -> Unit, onBack: () -> Unit, p
         items(shown, key = { it.pkg }) { a ->
             val on = a.pkg in s.blocked
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 52.dp).animateItemPlacement()
+                Modifier.fillMaxWidth().heightIn(min = 52.dp)
                     .clickable { onSet(if (on) s.blocked - a.pkg else s.blocked + a.pkg) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
