@@ -1,0 +1,71 @@
+name: Publish release from CI artifact
+
+# Manual only. Takes the APK a previous "Build APK" run already produced (no rebuild),
+# reports its signing certificate next to the previous version's, and publishes it.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Build APK run that produced the final APK"
+        required: true
+      previous_run_id:
+        description: "Build APK run of the previous version (for the signing check)"
+        required: false
+      tag:
+        description: "Release tag, e.g. v1.4.0"
+        required: true
+      target:
+        description: "Commit the tag points at"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: BrainWise-apk
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: new
+
+      - uses: actions/download-artifact@v4
+        if: ${{ inputs.previous_run_id != '' }}
+        continue-on-error: true
+        with:
+          name: BrainWise-apk
+          run-id: ${{ inputs.previous_run_id }}
+          github-token: ${{ github.token }}
+          path: old
+
+      - name: Inspect APKs
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          find new old -name "*.apk" 2>/dev/null | sort
+          NEW=$(find new -name "*release*.apk" | head -1)
+          test -n "$NEW"
+          echo "== new: $NEW"
+          "$BT/aapt2" dump badging "$NEW" | head -1
+          "$BT/apksigner" verify --print-certs "$NEW" | grep -i "SHA-256"
+          OLD=$(find old -name "*release*.apk" 2>/dev/null | head -1)
+          if [ -n "$OLD" ]; then
+            echo "== previous: $OLD"
+            "$BT/aapt2" dump badging "$OLD" | head -1
+            "$BT/apksigner" verify --print-certs "$OLD" | grep -i "SHA-256"
+          fi
+          cp "$NEW" "BrainWise-${{ inputs.tag }}.apk"
+
+      - name: Publish release
+        run: |
+          gh release create "${{ inputs.tag }}" "BrainWise-${{ inputs.tag }}.apk" \
+            --repo "$GITHUB_REPOSITORY" --target "${{ inputs.target }}" \
+            --title "BrainWise ${{ inputs.tag }}" \
+            --notes "New mascot across launcher, splash and in-app; Quick Setup wording; Scrolls Count; plain-text brain state; blocked-apps search with selected-first sorting.
+
+          Install note: this APK is signed with a different key than earlier builds, so Android will not install it over an existing BrainWise. Uninstall the old version first (this clears its local stats and settings)."
